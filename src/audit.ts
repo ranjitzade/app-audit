@@ -3,6 +3,8 @@ import { analyzeSize } from "./analyzers/size.js";
 import { decodeManifest } from "./parsers/android/binaryXml.js";
 import { indexArtifact } from "./parsers/android/zipReader.js";
 import { AuditReportSchema, type AuditReport, type Category } from "./report/schema.js";
+import { scoreCategories } from "./scoring/score.js";
+import { loadWeights } from "./scoring/weights.js";
 
 export async function auditArtifact(path: string): Promise<AuditReport> {
   const index = await indexArtifact(path);
@@ -11,6 +13,7 @@ export async function auditArtifact(path: string): Promise<AuditReport> {
   const size = await analyzeSize(index);
   const buildConfig = await analyzeBuildConfig(index, manifest);
   const categories: Category[] = [stripExtra(size), buildConfig];
+  const scored = scoreCategories(categories, await loadWeights(path));
   return AuditReportSchema.parse({
     artifact: {
       path,
@@ -18,8 +21,8 @@ export async function auditArtifact(path: string): Promise<AuditReport> {
       sizeBytes: index.sizeBytes,
       framework: "unknown"
     },
-    categories,
-    overallScore: 100
+    categories: scored.categories,
+    overallScore: scored.overallScore
   });
 }
 

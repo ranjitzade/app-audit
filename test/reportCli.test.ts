@@ -7,7 +7,7 @@ import { AuditReportSchema } from "../src/report/schema.js";
 const execFileAsync = promisify(execFile);
 
 describe("auditArtifact and CLI", () => {
-  it("returns schema-valid JSON report with stable Phase 1 scores", async () => {
+  it("returns schema-valid JSON report with scored categories", async () => {
     const report = await auditArtifact("fixtures/sample.apk");
 
     expect(AuditReportSchema.parse(report)).toStrictEqual(report);
@@ -17,7 +17,8 @@ describe("auditArtifact and CLI", () => {
       framework: "unknown"
     });
     expect(report.categories.map((category) => category.id)).toEqual(["size", "build-config"]);
-    expect(report.overallScore).toBe(100);
+    expect(report.categories.find((category) => category.id === "build-config")?.score).toBe(85);
+    expect(report.overallScore).toBe(93);
   });
 
   it("prints JSON for report --json and exits zero", async () => {

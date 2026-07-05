@@ -17,6 +17,7 @@ export interface ArtifactIndex {
   sizeBytes: number;
   entries: ArtifactEntry[];
   readEntry(name: string): Promise<Buffer>;
+  readEntries(names: string[]): Promise<Map<string, Buffer>>;
 }
 
 export async function indexArtifact(path: string): Promise<ArtifactIndex> {
@@ -45,7 +46,8 @@ export async function indexArtifact(path: string): Promise<ArtifactIndex> {
     type: artifactType(path),
     sizeBytes,
     entries,
-    readEntry: (name) => readZipEntry(path, name)
+    readEntry: (name) => readZipEntry(path, name),
+    readEntries: (names) => readZipEntries(path, names)
   };
 }
 
@@ -75,6 +77,64 @@ async function readZipEntry(path: string, name: string): Promise<Buffer> {
       });
       zip.on("end", () => reject(new Error(`Entry not found: ${name}`)));
       zip.on("error", reject);
+    });
+  });
+}
+
+async function readZipEntries(path: string, names: string[]): Promise<Map<string, Buffer>> {
+  const wanted = new Set(names);
+  const results = new Map<string, Buffer>();
+  if (wanted.size === 0) return results;
+
+  return withZip(path, async (zip) => {
+    return new Promise<Map<string, Buffer>>((resolve, reject) => {
+      let settled = false;
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        zip.close();
+        reject(error);
+      };
+      const succeed = () => {
+        if (settled) return;
+        settled = true;
+        zip.close();
+        resolve(results);
+      };
+      zip.readEntry();
+      zip.on("entry", (entry: yauzl.Entry) => {
+        if (!wanted.has(entry.fileName)) {
+          zip.readEntry();
+          return;
+        }
+        zip.openReadStream(entry, (error, stream) => {
+          if (error) {
+            fail(error);
+            return;
+          }
+          if (!stream) {
+            fail(new Error(`Unable to read ${entry.fileName}`));
+            return;
+          }
+          const chunks: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("error", fail);
+          stream.on("end", () => {
+            results.set(entry.fileName, Buffer.concat(chunks));
+            if (results.size === wanted.size) {
+              succeed();
+              return;
+            }
+            zip.readEntry();
+          });
+        });
+      });
+      zip.on("end", () => {
+        const missing = [...wanted].filter((name) => !results.has(name));
+        if (missing.length > 0) fail(new Error(`Entries not found: ${missing.join(", ")}`));
+        else succeed();
+      });
+      zip.on("error", fail);
     });
   });
 }

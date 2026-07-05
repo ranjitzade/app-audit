@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import type { Category, Finding } from "../report/schema.js";
 import type { ArtifactIndex } from "../parsers/android/zipReader.js";
 
+const MAX_DUPLICATE_FINDINGS = 10;
+
 export interface SizeCategory extends Category {
   groups: {
     dex: number;
@@ -16,13 +18,18 @@ export async function analyzeSize(index: ArtifactIndex): Promise<SizeCategory> {
   const findings: Finding[] = [];
   const groups: SizeCategory["groups"] = { dex: 0, native: {}, resources: 0, assets: 0, other: 0 };
   const hashes = new Map<string, string[]>();
+  const files = index.entries.filter((candidate) => !candidate.name.endsWith("/"));
 
-  for (const entry of index.entries.filter((candidate) => !candidate.name.endsWith("/"))) {
+  for (const entry of files) {
     addToGroup(groups, entry.name, entry.uncompressedSize);
-    const bytes = entry.bytes ?? (await index.readEntry(entry.name));
-    const hash = createHash("sha256").update(bytes).digest("hex");
-    hashes.set(hash, [...(hashes.get(hash) ?? []), entry.name]);
-    if (entry.compressionMethod === 0 && isCompressible(entry.name, bytes)) {
+  }
+
+  const storedCandidates = files.filter(shouldCheckStoredCompression);
+  const storedBytes = await readEntryBytes(index, storedCandidates);
+  for (const entry of storedCandidates) {
+    const bytes = storedBytes.get(entry.name);
+    if (!bytes) continue;
+    if (isCompressible(bytes)) {
       findings.push({
         id: "stored-compressible-entry",
         severity: "warn",
@@ -33,19 +40,58 @@ export async function analyzeSize(index: ArtifactIndex): Promise<SizeCategory> {
     }
   }
 
-  for (const names of hashes.values()) {
-    if (names.length > 1) {
-      findings.push({
-        id: "duplicate-file-content",
-        severity: "warn",
-        title: "Duplicate file content",
-        detail: `${names.join(", ")} have identical content.`,
-        sizeImpactBytes: duplicateImpact(index, names)
-      });
+  for (const sameSizeEntries of duplicateSizeGroups(files)) {
+    const bytesByName = await readEntryBytes(index, sameSizeEntries);
+    for (const entry of sameSizeEntries) {
+      const bytes = bytesByName.get(entry.name);
+      if (!bytes) continue;
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      hashes.set(hash, [...(hashes.get(hash) ?? []), entry.name]);
     }
   }
 
+  const duplicates = [...hashes.values()]
+    .filter((names) => names.length > 1)
+    .map((names) => ({ names, impact: duplicateImpact(index, names) }))
+    .sort((a, b) => b.impact - a.impact);
+
+  for (const duplicate of duplicates.slice(0, MAX_DUPLICATE_FINDINGS)) {
+    findings.push({
+      id: "duplicate-file-content",
+      severity: "warn",
+      title: "Duplicate file content",
+      detail: `${duplicate.names.join(", ")} have identical content.`,
+      sizeImpactBytes: duplicate.impact
+    });
+  }
+
+  const remainingDuplicates = duplicates.slice(MAX_DUPLICATE_FINDINGS);
+  if (remainingDuplicates.length > 0) {
+    findings.push({
+      id: "duplicate-file-content-summary",
+      severity: "info",
+      title: "Additional duplicate file groups",
+      detail: `${remainingDuplicates.length} smaller duplicate file groups were omitted from detailed output.`,
+      sizeImpactBytes: remainingDuplicates.reduce((total, duplicate) => total + duplicate.impact, 0)
+    });
+  }
+
   return { id: "size", score: 100, findings, groups };
+}
+
+async function readEntryBytes(index: ArtifactIndex, entries: ArtifactIndex["entries"]): Promise<Map<string, Buffer>> {
+  const result = new Map<string, Buffer>();
+  const missingNames: string[] = [];
+  for (const entry of entries) {
+    if (entry.bytes) result.set(entry.name, entry.bytes);
+    else missingNames.push(entry.name);
+  }
+  if (missingNames.length > 0) {
+    for (const [name, bytes] of await index.readEntries(missingNames)) {
+      result.set(name, bytes);
+    }
+  }
+  return result;
 }
 
 function addToGroup(groups: SizeCategory["groups"], name: string, size: number): void {
@@ -67,8 +113,20 @@ function duplicateImpact(index: ArtifactIndex, names: string[]): number {
   return names.slice(1).reduce((total, name) => total + (index.entries.find((entry) => entry.name === name)?.uncompressedSize ?? 0), 0);
 }
 
-function isCompressible(name: string, bytes: Buffer): boolean {
-  if (/\.(png|jpg|jpeg|webp|gif|mp3|mp4|so|dex)$/i.test(name)) return false;
+function duplicateSizeGroups(entries: ArtifactIndex["entries"]): ArtifactIndex["entries"][] {
+  const bySize = new Map<number, ArtifactIndex["entries"]>();
+  for (const entry of entries) {
+    if (entry.uncompressedSize === 0) continue;
+    bySize.set(entry.uncompressedSize, [...(bySize.get(entry.uncompressedSize) ?? []), entry]);
+  }
+  return [...bySize.values()].filter((group) => group.length > 1);
+}
+
+function shouldCheckStoredCompression(entry: ArtifactIndex["entries"][number]): boolean {
+  return entry.compressionMethod === 0 && /\.(txt|json|xml|html|css|js|map|properties|proto|csv|svg|lottie)$/i.test(entry.name);
+}
+
+function isCompressible(bytes: Buffer): boolean {
   if (bytes.length < 16) return false;
   const unique = new Set(bytes).size;
   return unique / bytes.length < 0.8;

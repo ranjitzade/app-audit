@@ -15,6 +15,15 @@ function fakeIndex(entries: ArtifactIndex["entries"]): ArtifactIndex {
       const entry = entries.find((candidate) => candidate.name === name);
       if (!entry?.bytes) throw new Error(`missing ${name}`);
       return entry.bytes;
+    },
+    readEntries: async (names) => {
+      const result = new Map<string, Buffer>();
+      for (const name of names) {
+        const entry = entries.find((candidate) => candidate.name === name);
+        if (!entry?.bytes) throw new Error(`missing ${name}`);
+        result.set(name, entry.bytes);
+      }
+      return result;
     }
   };
 }
@@ -35,6 +44,34 @@ describe("analyzers", () => {
     expect(category.findings.map((finding) => finding.id)).toEqual(
       expect.arrayContaining(["duplicate-file-content", "stored-compressible-entry"])
     );
+  });
+
+  it("does not read unique-size compressed entries during duplicate detection", async () => {
+    const index = fakeIndex([
+      { name: "classes.dex", compressedSize: 20, uncompressedSize: 100, compressionMethod: 8 },
+      { name: "res/raw/unique.json", compressedSize: 30, uncompressedSize: 101, compressionMethod: 8 }
+    ]);
+
+    await expect(analyzeSize(index)).resolves.toMatchObject({ id: "size" });
+  });
+
+  it("caps duplicate findings and summarizes the remaining duplicate groups", async () => {
+    const entries: ArtifactIndex["entries"] = [];
+    for (let index = 0; index < 12; index += 1) {
+      const bytesValue = bytes(`duplicate-${index}`.padEnd(24, "!"));
+      entries.push(
+        { name: `assets/${index}.txt`, compressedSize: bytesValue.length, uncompressedSize: bytesValue.length, compressionMethod: 8, bytes: bytesValue },
+        { name: `res/raw/${index}.txt`, compressedSize: bytesValue.length, uncompressedSize: bytesValue.length, compressionMethod: 8, bytes: bytesValue }
+      );
+    }
+
+    const category = await analyzeSize(fakeIndex(entries));
+
+    expect(category.findings.filter((finding) => finding.id === "duplicate-file-content")).toHaveLength(10);
+    expect(category.findings.find((finding) => finding.id === "duplicate-file-content-summary")).toMatchObject({
+      severity: "info",
+      sizeImpactBytes: expect.any(Number)
+    });
   });
 
   it("flags unsafe build configuration signals", async () => {

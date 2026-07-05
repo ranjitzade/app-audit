@@ -22,3 +22,23 @@
 - Source-only shell-out scan returned no matches: `rg "node:child_process|child_process|\bspawn\b|\bexecFile\b|\bexecSync\b|\baapt2?\b|\bapkanalyzer\b" src package.json`.
 
 Stop at GATE 1 for human/orchestrator review.
+
+## Phase 2
+
+| ID | Status | Evidence |
+|----|--------|----------|
+| 2.1 | Complete | `src/scoring/score.ts` and `src/scoring/weights.ts`; `.appauditrc` loaded from CWD and artifact directory with artifact-local precedence. `npm test -- test/scoring.test.ts test/reportCli.test.ts` passes. Review completed; config discovery issue fixed. |
+| 2.2 | Complete | `src/report/html.ts` and `--html <path>` CLI output. Self-contained inline CSS, score dials, findings table with size impact. `npm test -- test/htmlReport.test.ts` passes. Review completed; size-impact coverage added. |
+| 2.3 | Complete | `--fail-under` and repeatable `--fail-on-category` implemented with score validation; `docs/ci.md` includes GitHub Actions and Codemagic examples. `npm test -- test/cliGate.test.ts` passes. Review completed; malformed category gate validation fixed. |
+| 2.4 | Complete | Dogfood run used local Jupiter debug APK because no staging APK was present. Initial run exposed analyzer performance/noise issues; fixed with ZIP batch reads, handle closing, duplicate finding cap/summary, and less punitive duplicate penalties. Final dogfood summary: ~37s, overall 39, size 65, build-config 13. Private JSON kept only at `/tmp/app-audit-jupiter-debug.json`. Review completed; ZIP handle lifecycle issue fixed. |
+
+## GATE 2 Evidence
+
+- `npm test` passes: 7 files, 21 tests.
+- `npm run test:coverage` passes parser thresholds: all parser files 85.15% lines; `binaryXml.ts` 86.72%; `zipReader.ts` 83.91%.
+- `npm run lint` passes.
+- `npm run build` passes.
+- HTML report renders to `/tmp/app-audit-debuggable.html`.
+- `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exits nonzero and writes HTML.
+- Source-only shell-out scan returned no matches: `rg "node:child_process|child_process|\bspawn\b|\bexecFile\b|\bexecSync\b|\baapt2?\b|\bapkanalyzer\b" src package.json`.
+- Dogfood findings judged plausible for a debug APK: `android-debuggable`, weak R8 signal, missing baseline profile, native ABI packaging, duplicate fonts/resources.

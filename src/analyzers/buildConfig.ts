@@ -58,8 +58,9 @@ export async function analyzeBuildConfig(index: ArtifactIndex, manifest: Android
 
 async function hasWeakR8Signal(index: ArtifactIndex): Promise<boolean> {
   const dexEntries = index.entries.filter((entry) => entry.name.endsWith(".dex"));
+  const bytesByName = await readEntryBytes(index, dexEntries);
   for (const entry of dexEntries) {
-    const text = (entry.bytes ?? (await index.readEntry(entry.name))).toString("latin1");
+    const text = bytesByName.get(entry.name)?.toString("latin1") ?? "";
     const matches = text.match(/Lcom\/[A-Za-z0-9_$/-]{8,};/g) ?? [];
     if (matches.length >= 2) return true;
   }
@@ -68,9 +69,25 @@ async function hasWeakR8Signal(index: ArtifactIndex): Promise<boolean> {
 
 async function hasNativeDebugSymbols(index: ArtifactIndex): Promise<boolean> {
   const libs = index.entries.filter((entry) => entry.name.endsWith(".so"));
+  const bytesByName = await readEntryBytes(index, libs);
   for (const entry of libs) {
-    const text = (entry.bytes ?? (await index.readEntry(entry.name))).toString("latin1");
+    const text = bytesByName.get(entry.name)?.toString("latin1") ?? "";
     if (text.includes(".symtab") || text.includes(".debug_info")) return true;
   }
   return false;
+}
+
+async function readEntryBytes(index: ArtifactIndex, entries: ArtifactIndex["entries"]): Promise<Map<string, Buffer>> {
+  const result = new Map<string, Buffer>();
+  const missingNames: string[] = [];
+  for (const entry of entries) {
+    if (entry.bytes) result.set(entry.name, entry.bytes);
+    else missingNames.push(entry.name);
+  }
+  if (missingNames.length > 0) {
+    for (const [name, bytes] of await index.readEntries(missingNames)) {
+      result.set(name, bytes);
+    }
+  }
+  return result;
 }

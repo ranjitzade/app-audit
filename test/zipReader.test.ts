@@ -15,6 +15,21 @@ describe("indexArtifact", () => {
     expect(await index.readEntry("AndroidManifest.xml")).toBeInstanceOf(Buffer);
   });
 
+  it("reads multiple entries in one call", async () => {
+    const index = await indexArtifact("fixtures/sample.apk");
+
+    const entries = await index.readEntries(["AndroidManifest.xml", "classes.dex"]);
+
+    expect(entries.get("AndroidManifest.xml")).toBeInstanceOf(Buffer);
+    expect(entries.get("classes.dex")?.length).toBeGreaterThan(0);
+  });
+
+  it("rejects when a requested batch entry is missing", async () => {
+    const index = await indexArtifact("fixtures/sample.apk");
+
+    await expect(index.readEntries(["AndroidManifest.xml", "missing.txt"])).rejects.toThrow("Entries not found: missing.txt");
+  });
+
   it("rejects missing entries and exposes a readable artifact stream", async () => {
     const index = await indexArtifact("fixtures/sample.apk");
 
