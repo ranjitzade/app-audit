@@ -1,0 +1,52 @@
+{
+  "artifact": {
+    "path": "fixtures/debuggable.apk",
+    "type": "apk",
+    "sizeBytes": 684,
+    "framework": "unknown"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 100,
+      "findings": []
+    },
+    {
+      "id": "build-config",
+      "score": 100,
+      "findings": [
+        {
+          "id": "android-debuggable",
+          "severity": "fail",
+          "title": "Android app is debuggable",
+          "detail": "android:debuggable=true allows debugger attachment in release-like artifacts."
+        },
+        {
+          "id": "r8-missing-or-weak",
+          "severity": "warn",
+          "title": "R8 obfuscation appears weak or disabled",
+          "detail": "Dex strings contain many readable Java/Kotlin class names."
+        },
+        {
+          "id": "native-debug-symbols",
+          "severity": "warn",
+          "title": "Native debug symbols appear bundled",
+          "detail": "Native libraries contain symbol table markers."
+        },
+        {
+          "id": "baseline-profile-missing",
+          "severity": "info",
+          "title": "Baseline profile missing",
+          "detail": "assets/dexopt/baseline.prof was not found."
+        },
+        {
+          "id": "multiple-abis",
+          "severity": "info",
+          "title": "Native libraries are packaged in the APK",
+          "detail": "APK contains native libraries for arm64-v8a."
+        }
+      ]
+    }
+  ],
+  "overallScore": 100
+}

@@ -1,0 +1,32 @@
+import { analyzeBuildConfig } from "./analyzers/buildConfig.js";
+import { analyzeSize } from "./analyzers/size.js";
+import { decodeManifest } from "./parsers/android/binaryXml.js";
+import { indexArtifact } from "./parsers/android/zipReader.js";
+import { AuditReportSchema, type AuditReport, type Category } from "./report/schema.js";
+
+export async function auditArtifact(path: string): Promise<AuditReport> {
+  const index = await indexArtifact(path);
+  const manifestBytes = await index.readEntry("AndroidManifest.xml");
+  const manifest = decodeManifest(manifestBytes);
+  const size = await analyzeSize(index);
+  const buildConfig = await analyzeBuildConfig(index, manifest);
+  const categories: Category[] = [stripExtra(size), buildConfig];
+  return AuditReportSchema.parse({
+    artifact: {
+      path,
+      type: index.type,
+      sizeBytes: index.sizeBytes,
+      framework: "unknown"
+    },
+    categories,
+    overallScore: 100
+  });
+}
+
+function stripExtra(category: Category): Category {
+  return {
+    id: category.id,
+    score: category.score,
+    findings: category.findings
+  };
+}

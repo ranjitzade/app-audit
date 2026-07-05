@@ -1,0 +1,112 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { extname } from "node:path";
+import yauzl from "yauzl";
+
+export interface ArtifactEntry {
+  name: string;
+  compressedSize: number;
+  uncompressedSize: number;
+  compressionMethod: number;
+  bytes?: Buffer;
+}
+
+export interface ArtifactIndex {
+  path: string;
+  type: "apk" | "aab" | "ipa" | "unknown";
+  sizeBytes: number;
+  entries: ArtifactEntry[];
+  readEntry(name: string): Promise<Buffer>;
+}
+
+export async function indexArtifact(path: string): Promise<ArtifactIndex> {
+  const entries: ArtifactEntry[] = [];
+  const sizeBytes = (await stat(path)).size;
+
+  await withZip(path, async (zip) => {
+    await new Promise<void>((resolve, reject) => {
+      zip.readEntry();
+      zip.on("entry", (entry: yauzl.Entry) => {
+        entries.push({
+          name: entry.fileName,
+          compressedSize: entry.compressedSize,
+          uncompressedSize: entry.uncompressedSize,
+          compressionMethod: entry.compressionMethod
+        });
+        zip.readEntry();
+      });
+      zip.on("end", resolve);
+      zip.on("error", reject);
+    });
+  });
+
+  return {
+    path,
+    type: artifactType(path),
+    sizeBytes,
+    entries,
+    readEntry: (name) => readZipEntry(path, name)
+  };
+}
+
+async function readZipEntry(path: string, name: string): Promise<Buffer> {
+  return withZip(path, async (zip) => {
+    return new Promise<Buffer>((resolve, reject) => {
+      zip.readEntry();
+      zip.on("entry", (entry: yauzl.Entry) => {
+        if (entry.fileName !== name) {
+          zip.readEntry();
+          return;
+        }
+        zip.openReadStream(entry, (error, stream) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          if (!stream) {
+            reject(new Error(`Unable to read ${name}`));
+            return;
+          }
+          const chunks: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("error", reject);
+          stream.on("end", () => resolve(Buffer.concat(chunks)));
+        });
+      });
+      zip.on("end", () => reject(new Error(`Entry not found: ${name}`)));
+      zip.on("error", reject);
+    });
+  });
+}
+
+async function withZip<T>(path: string, callback: (zip: yauzl.ZipFile) => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    yauzl.open(path, { lazyEntries: true, autoClose: true }, async (error, zip) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      if (!zip) {
+        reject(new Error(`Unable to open ${path}`));
+        return;
+      }
+      try {
+        resolve(await callback(zip));
+      } catch (callbackError) {
+        reject(callbackError);
+      }
+    });
+  });
+}
+
+function artifactType(path: string): ArtifactIndex["type"] {
+  const extension = extname(path).toLowerCase();
+  if (extension === ".apk") return "apk";
+  if (extension === ".aab") return "aab";
+  if (extension === ".ipa") return "ipa";
+  return "unknown";
+}
+
+export function streamArtifact(path: string) {
+  return createReadStream(path);
+}

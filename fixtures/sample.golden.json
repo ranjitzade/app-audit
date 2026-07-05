@@ -1,0 +1,28 @@
+{
+  "artifact": {
+    "path": "fixtures/sample.apk",
+    "type": "apk",
+    "sizeBytes": 820,
+    "framework": "unknown"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 100,
+      "findings": []
+    },
+    {
+      "id": "build-config",
+      "score": 100,
+      "findings": [
+        {
+          "id": "r8-missing-or-weak",
+          "severity": "warn",
+          "title": "R8 obfuscation appears weak or disabled",
+          "detail": "Dex strings contain many readable Java/Kotlin class names."
+        }
+      ]
+    }
+  ],
+  "overallScore": 100
+}

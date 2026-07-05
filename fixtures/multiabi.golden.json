@@ -1,0 +1,63 @@
+{
+  "artifact": {
+    "path": "fixtures/multiabi.apk",
+    "type": "apk",
+    "sizeBytes": 1060,
+    "framework": "unknown"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 100,
+      "findings": [
+        {
+          "id": "stored-compressible-entry",
+          "severity": "warn",
+          "title": "Compressible entry is stored uncompressed",
+          "detail": "assets/repeated.txt is stored without ZIP compression.",
+          "sizeImpactBytes": 34
+        },
+        {
+          "id": "stored-compressible-entry",
+          "severity": "warn",
+          "title": "Compressible entry is stored uncompressed",
+          "detail": "res/raw/repeated.txt is stored without ZIP compression.",
+          "sizeImpactBytes": 34
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "lib/arm64-v8a/libapp.so, lib/x86_64/libapp.so have identical content.",
+          "sizeImpactBytes": 3
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "assets/repeated.txt, res/raw/repeated.txt have identical content.",
+          "sizeImpactBytes": 34
+        }
+      ]
+    },
+    {
+      "id": "build-config",
+      "score": 100,
+      "findings": [
+        {
+          "id": "baseline-profile-missing",
+          "severity": "info",
+          "title": "Baseline profile missing",
+          "detail": "assets/dexopt/baseline.prof was not found."
+        },
+        {
+          "id": "multiple-abis",
+          "severity": "warn",
+          "title": "Native libraries are packaged in the APK",
+          "detail": "APK contains native libraries for arm64-v8a, x86_64."
+        }
+      ]
+    }
+  ],
+  "overallScore": 100
+}
