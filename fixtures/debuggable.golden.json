@@ -3,7 +3,7 @@
     "path": "fixtures/debuggable.apk",
     "type": "apk",
     "sizeBytes": 684,
-    "framework": "unknown"
+    "framework": "native"
   },
   "categories": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "id": "build-config",
-      "score": 100,
+      "score": 1,
       "findings": [
         {
           "id": "android-debuggable",
@@ -48,5 +48,5 @@
       ]
     }
   ],
-  "overallScore": 100
+  "overallScore": 51
 }

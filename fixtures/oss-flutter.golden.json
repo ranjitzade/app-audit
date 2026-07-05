@@ -1,0 +1,84 @@
+{
+  "artifact": {
+    "path": "fixtures/oss-flutter.apk",
+    "type": "apk",
+    "sizeBytes": 19700385,
+    "framework": "flutter"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 82,
+      "findings": [
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/androidx.lifecycle_lifecycle-livedata-core-ktx.version, META-INF/androidx.lifecycle_lifecycle-livedata-core.version, META-INF/androidx.lifecycle_lifecycle-livedata.version, META-INF/androidx.lifecycle_lifecycle-process.version, META-INF/androidx.lifecycle_lifecycle-runtime.version, META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version, META-INF/androidx.lifecycle_lifecycle-viewmodel.version have identical content.",
+          "sizeImpactBytes": 36
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/androidx.customview_customview.version, META-INF/androidx.interpolator_interpolator.version, META-INF/androidx.loader_loader.version, META-INF/androidx.viewpager_viewpager.version, META-INF/androidx.window.extensions.core_core.version have identical content.",
+          "sizeImpactBytes": 24
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/androidx.tracing_tracing.version, META-INF/androidx.window_window-java.version, META-INF/androidx.window_window.version have identical content.",
+          "sizeImpactBytes": 12
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/androidx.core_core-ktx.version, META-INF/androidx.core_core.version have identical content.",
+          "sizeImpactBytes": 7
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/androidx.startup_startup-runtime.version, META-INF/androidx.versionedparcelable_versionedparcelable.version have identical content.",
+          "sizeImpactBytes": 6
+        },
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "META-INF/kotlinx_coroutines_android.version, META-INF/kotlinx_coroutines_core.version have identical content.",
+          "sizeImpactBytes": 5
+        }
+      ]
+    },
+    {
+      "id": "build-config",
+      "score": 92,
+      "findings": [
+        {
+          "id": "multiple-abis",
+          "severity": "warn",
+          "title": "Native libraries are packaged in the APK",
+          "detail": "APK contains native libraries for arm64-v8a, armeabi-v7a, x86_64."
+        }
+      ]
+    },
+    {
+      "id": "flutter",
+      "score": 98,
+      "findings": [
+        {
+          "id": "flutter-assets-size",
+          "severity": "info",
+          "title": "Flutter assets size",
+          "detail": "flutter_assets entries total 382384 bytes.",
+          "sizeImpactBytes": 382384
+        }
+      ]
+    }
+  ],
+  "overallScore": 91
+}

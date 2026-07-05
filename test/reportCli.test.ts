@@ -14,7 +14,7 @@ describe("auditArtifact and CLI", () => {
     expect(report.artifact).toMatchObject({
       path: "fixtures/sample.apk",
       type: "apk",
-      framework: "unknown"
+      framework: "native"
     });
     expect(report.categories.map((category) => category.id)).toEqual(["size", "build-config"]);
     expect(report.categories.find((category) => category.id === "build-config")?.score).toBe(85);

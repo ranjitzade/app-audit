@@ -42,3 +42,22 @@ Stop at GATE 1 for human/orchestrator review.
 - `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exits nonzero and writes HTML.
 - Source-only shell-out scan returned no matches: `rg "node:child_process|child_process|\bspawn\b|\bexecFile\b|\bexecSync\b|\baapt2?\b|\bapkanalyzer\b" src package.json`.
 - Dogfood findings judged plausible for a debug APK: `android-debuggable`, weak R8 signal, missing baseline profile, native ABI packaging, duplicate fonts/resources.
+
+## Phase 3
+
+| ID | Status | Evidence |
+|----|--------|----------|
+| 3.1 | Complete | `src/analyzers/framework.ts` detects React Native via `assets/index.android.bundle`/`libhermes.so`, Flutter via `libflutter.so`, `flutter_assets/`, or `assets/flutter_assets/`, else native. `test/frameworkPacks.test.ts` covers all cases. Review findings for nested Flutter assets fixed. |
+| 3.2 | Complete | `src/analyzers/reactNative.ts` reports Hermes missing/present, JS bundle size with module count only for plain JS bundles, and shipped sourcemaps. `test/frameworkPacks.test.ts` covers plain bundle and Hermes bytecode behavior. Review finding for bytecode module count fixed. |
+| 3.3 | Complete | `src/analyzers/flutter.ts` reports Flutter asset size, MaterialIcons tree-shaking threshold, JIT artifacts, and missing AOT `libapp.so`. `test/frameworkPacks.test.ts` covers all checks. Review findings for nested assets and AOT presence fixed. |
+| 3.4 | Complete | Committed OSS APK fixtures from F-Droid: `fixtures/oss-react-native.apk` (EteSync Notes 1.7.0) and `fixtures/oss-flutter.apk` (Flutter McSweepy 1.1.0), matching golden reports, provenance in `fixtures/README.md`, docs in `docs/react-native.md` and `docs/flutter.md`. Synthetic RN/Flutter fixtures removed. Review finding for OSS fixture requirement fixed. |
+
+## GATE 3 Evidence
+
+- `npm test` passes: 8 files, 27 tests.
+- `npm run test:coverage` passes parser thresholds: all parser files 87.89% lines; `binaryXml.ts` 92.92%; `zipReader.ts` 83.91%.
+- `npm run lint` passes.
+- `npm run build` passes.
+- `npx tsx src/cli/index.ts report fixtures/oss-react-native.apk --json` detects `react-native` and includes `react-native` category.
+- `npx tsx src/cli/index.ts report fixtures/oss-flutter.apk --json` detects `flutter` and includes `flutter` category.
+- Framework pack tests cover at least three meaningful checks per pack: React Native (`rn-hermes-missing`, `rn-js-bundle-large`, `rn-source-map-shipped`) and Flutter (`flutter-assets-large`, `flutter-material-icons-not-shaken`, `flutter-jit-artifact`, plus `flutter-aot-library-missing`).

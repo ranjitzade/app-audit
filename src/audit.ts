@@ -1,4 +1,7 @@
 import { analyzeBuildConfig } from "./analyzers/buildConfig.js";
+import { analyzeFlutter } from "./analyzers/flutter.js";
+import { detectFramework } from "./analyzers/framework.js";
+import { analyzeReactNative } from "./analyzers/reactNative.js";
 import { analyzeSize } from "./analyzers/size.js";
 import { decodeManifest } from "./parsers/android/binaryXml.js";
 import { indexArtifact } from "./parsers/android/zipReader.js";
@@ -10,16 +13,18 @@ export async function auditArtifact(path: string): Promise<AuditReport> {
   const index = await indexArtifact(path);
   const manifestBytes = await index.readEntry("AndroidManifest.xml");
   const manifest = decodeManifest(manifestBytes);
+  const framework = detectFramework(index);
   const size = await analyzeSize(index);
   const buildConfig = await analyzeBuildConfig(index, manifest);
-  const categories: Category[] = [stripExtra(size), buildConfig];
+  const frameworkCategory = framework === "react-native" ? await analyzeReactNative(index) : framework === "flutter" ? await analyzeFlutter(index) : undefined;
+  const categories: Category[] = [stripExtra(size), buildConfig, ...(frameworkCategory ? [frameworkCategory] : [])];
   const scored = scoreCategories(categories, await loadWeights(path));
   return AuditReportSchema.parse({
     artifact: {
       path,
       type: index.type,
       sizeBytes: index.sizeBytes,
-      framework: "unknown"
+      framework
     },
     categories: scored.categories,
     overallScore: scored.overallScore
