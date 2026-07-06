@@ -99,3 +99,5 @@ Stop at GATE 1 for human/orchestrator review.
 - Spawned Phase 5 public-readiness review found three issues: npm `bin` path, compiled test files in package dry-run, and internal planning wording in `docs/ci.md`. All three were fixed and rechecked with `npm pack --dry-run` plus a focused docs edit.
 - End-to-end determinism check passed across two identical JSON runs each for three public OSS APKs: EteSync Notes, Flutter McSweepy, and Cache Cleaner Widget downloaded from F-Droid to `/tmp`.
 - Real failing gate check passed: `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exited 1 with `overall score 51 is below 99`.
+- GitHub publication complete: repository visibility is `PUBLIC`; tag `v0.1.0` is pushed; release `v0.1.0` is published with `app-audit-0.1.0.tgz` attached.
+- Npm publication remains blocked by local npm authentication: `npm whoami` exits with `ENEEDAUTH`. Package publication is otherwise prepared via `publishConfig.access=public`, `prepublishOnly`, and a clean package tarball.
