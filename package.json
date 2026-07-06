@@ -2,20 +2,45 @@
   "name": "app-audit",
   "version": "0.1.0",
   "description": "Static audit reports for mobile app artifacts.",
+  "license": "MIT",
   "type": "module",
+  "keywords": [
+    "android",
+    "apk",
+    "aab",
+    "ipa",
+    "mobile",
+    "audit",
+    "lighthouse",
+    "react-native",
+    "flutter",
+    "mcp"
+  ],
+  "homepage": "https://github.com/ranjitzade/app-audit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ranjitzade/app-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ranjitzade/app-audit/issues"
+  },
   "bin": {
-    "app-audit": "./dist/cli/index.js"
+    "app-audit": "./dist/src/cli/index.js"
   },
   "files": [
-    "dist",
-    "fixtures"
+    "dist/src",
+    "docs"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "fixtures": "tsx fixtures/tools/createFixtures.ts"
+    "fixtures": "tsx fixtures/tools/createFixtures.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
   "engines": {
     "node": ">=20"

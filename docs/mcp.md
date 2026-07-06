@@ -26,7 +26,7 @@ For local development from this checkout:
     "app-audit": {
       "command": "npm",
       "args": ["exec", "--", "tsx", "src/cli/index.ts", "mcp"],
-      "cwd": "/Users/ranjitzade/Developer/Explorations/app-audit"
+      "cwd": "/path/to/app-audit"
     }
   }
 }

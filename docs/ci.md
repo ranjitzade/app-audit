@@ -1,6 +1,6 @@
 # CI usage
 
-`app-audit` can run as a report-only step or as a score gate. Phase 2 keeps CI integration to copyable commands; no hosted CI config is required in this repo.
+`app-audit` can run as a report-only step or as a score gate. CI integration is documented as copyable commands; no hosted CI config is required in this repo.
 
 ## GitHub Actions
 

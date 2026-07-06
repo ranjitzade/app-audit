@@ -1,6 +1,6 @@
 # Plan: `app-audit` — Open-source "Lighthouse for mobile"
 
-**Working directory (independent):** `/Users/ranjitzade/Developer/Explorations/app-audit/` — new git repo, private until Phase 5.
+**Working directory (independent):** this repository checkout — new git repo, private until Phase 5.
 **Executable by agents without this conversation's context. All decisions below are made; do not re-litigate.**
 
 ## Model execution policy (HARD CONDITION)
@@ -43,9 +43,9 @@ CLI that takes a built mobile artifact (APK/AAB first, IPA later) and emits a sc
 | 2.1 | Scoring engine: per-category score = 100 − Σ(weighted finding penalties), weights in `scoring/weights.ts`, overridable via `.appauditrc` | S |
 | 2.2 | HTML report: single self-contained file (inline CSS), Lighthouse-style category dials, findings table with size impact | H |
 | 2.3 | `--fail-under <score>` and `--fail-on-category <id>:<score>` → nonzero exit; docs for GitHub Actions/Codemagic usage | H |
-| 2.4 | Dogfood: run against Jupiter's staging APK locally (private, never committed); file issues for false positives found | S |
+| 2.4 | Dogfood: run against a local real-world APK (private, never committed); file issues for false positives found | S |
 
-**GATE 2 (Opus):** scored HTML report renders; dogfood findings judged plausible by Ranjit; false positives from 2.4 fixed or downgraded to `info`.
+**GATE 2 (Opus):** scored HTML report renders; dogfood findings judged plausible by the maintainer; false positives from 2.4 fixed or downgraded to `info`.
 
 ### Phase 3 — Framework detection + packs
 | ID | Task | Model |
@@ -70,7 +70,7 @@ CLI that takes a built mobile artifact (APK/AAB first, IPA later) and emits a sc
 | ID | Task | Model |
 |----|------|-------|
 | 5.1 | README (score screenshot, quickstart, CI recipes), CONTRIBUTING, MIT license, npm publish workflow | H |
-| 5.2 | Sweep: confirm zero Jupiter-internal artifacts/strings in repo or fixtures | S |
+| 5.2 | Sweep: confirm zero organization-internal artifacts/strings in repo or fixtures | S |
 
 **GATE 5 (Opus):** public-readiness review → publish `v0.1.0` to npm + GitHub.
 

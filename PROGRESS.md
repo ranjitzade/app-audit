@@ -4,7 +4,7 @@
 
 | ID | Status | Evidence |
 |----|--------|----------|
-| 1.1 | Complete | `package.json`, strict `tsconfig.json`, `vitest.config.ts`, `eslint.config.js`, `.github/workflows/ci.yml`, CLI skeleton in `src/cli/index.ts`. `npm run build`, `npm run lint`, and `npm test` pass. |
+| 1.1 | Complete | `package.json`, strict `tsconfig.json`, `vitest.config.ts`, `eslint.config.js`, CLI skeleton in `src/cli/index.ts`. `npm run build`, `npm run lint`, and `npm test` pass. Hosted CI workflow work is paused. |
 | 1.2 | Complete | `src/parsers/android/zipReader.ts`; tested central-directory metadata and entry reads in `test/zipReader.test.ts`. |
 | 1.3 | Complete | `src/parsers/android/binaryXml.ts`; tested package, min/target SDK, debuggable, and split decode in `test/binaryXml.test.ts`. |
 | 1.4 | Complete | `src/analyzers/size.ts`; tested dex/native/resource/asset grouping, duplicate hashes, and stored-compressible detection in `test/analyzers.test.ts`. |
@@ -30,7 +30,7 @@ Stop at GATE 1 for human/orchestrator review.
 | 2.1 | Complete | `src/scoring/score.ts` and `src/scoring/weights.ts`; `.appauditrc` loaded from CWD and artifact directory with artifact-local precedence. `npm test -- test/scoring.test.ts test/reportCli.test.ts` passes. Review completed; config discovery issue fixed. |
 | 2.2 | Complete | `src/report/html.ts` and `--html <path>` CLI output. Self-contained inline CSS, score dials, findings table with size impact. `npm test -- test/htmlReport.test.ts` passes. Review completed; size-impact coverage added. |
 | 2.3 | Complete | `--fail-under` and repeatable `--fail-on-category` implemented with score validation; `docs/ci.md` includes GitHub Actions and Codemagic examples. `npm test -- test/cliGate.test.ts` passes. Review completed; malformed category gate validation fixed. |
-| 2.4 | Complete | Dogfood run used local Jupiter debug APK because no staging APK was present. Initial run exposed analyzer performance/noise issues; fixed with ZIP batch reads, handle closing, duplicate finding cap/summary, and less punitive duplicate penalties. Final dogfood summary: ~37s, overall 39, size 65, build-config 13. Private JSON kept only at `/tmp/app-audit-jupiter-debug.json`. Review completed; ZIP handle lifecycle issue fixed. |
+| 2.4 | Complete | Dogfood run used a local private debug APK because no release APK was present. Initial run exposed analyzer performance/noise issues; fixed with ZIP batch reads, handle closing, duplicate finding cap/summary, and less punitive duplicate penalties. Final dogfood summary: ~37s, overall 39, size 65, build-config 13. Private JSON kept outside the repo. Review completed; ZIP handle lifecycle issue fixed. |
 
 ## GATE 2 Evidence
 
@@ -79,3 +79,21 @@ Stop at GATE 1 for human/orchestrator review.
 - `npx tsx src/cli/index.ts report fixtures/sample.ipa --json` emits `artifact.type=ipa`, `framework=ios`, category `ios`.
 - Live MCP stdio validation with `@modelcontextprotocol/sdk` client lists `audit_artifact,get_findings`, calls `audit_artifact` for `fixtures/sample.ipa`, and `get_findings` returns iOS findings including `ios-dsym-shipped`.
 - Spawned Phase 4 review attempts failed due Codex usage limit; retry after quota resets if strict spawned-review evidence is required.
+
+## Phase 5
+
+| ID | Status | Evidence |
+|----|--------|----------|
+| 5.1 | Complete | Added `README.md` with score summary image, quickstart, checks, gates, and docs links; added `CONTRIBUTING.md`, `LICENSE`, `docs/publishing.md`, package metadata, public npm publish config, and `prepublishOnly`. Hosted CI implementation remains paused; no workflow file is committed. |
+| 5.2 | Complete | Sanitized local/private planning and progress references. Sweep for `jupiter`, `/Users/ranjitzade`, `app-audit-jupiter`, `staging APK`, and `customer` returned no matches outside ignored generated/vendor/binary paths. |
+
+## GATE 5 Evidence
+
+- `npm run lint` passes.
+- `npm test` passes: 10 files, 31 tests.
+- `npm run test:coverage` passes parser thresholds: parser files 91.39% lines; Android parsers 88.67%; iOS parser 100%.
+- `npm run build` passes.
+- `npm pack --dry-run` produces a 16.7 kB tarball with `dist/src/`, `docs/`, `README.md`, `LICENSE`, and `package.json`; no compiled tests or fixtures are shipped.
+- `package.json` `bin.app-audit` points to `./dist/src/cli/index.js`, which exists after build and preserves the Node shebang.
+- `.github` contains no workflow files; hosted CI implementation is intentionally paused.
+- Spawned Phase 5 public-readiness review found three issues: npm `bin` path, compiled test files in package dry-run, and internal planning wording in `docs/ci.md`. All three were fixed and rechecked with `npm pack --dry-run` plus a focused docs edit.
