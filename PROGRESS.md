@@ -85,7 +85,7 @@ Stop at GATE 1 for human/orchestrator review.
 | ID | Status | Evidence |
 |----|--------|----------|
 | 5.1 | Complete | Added `README.md` with score summary image, quickstart, checks, gates, and docs links; added `CONTRIBUTING.md`, `LICENSE`, `docs/publishing.md`, package metadata, public npm publish config, and `prepublishOnly`. Hosted CI implementation remains paused; no workflow file is committed. |
-| 5.2 | Complete | Sanitized local/private planning and progress references. Sweep for `jupiter`, `/Users/ranjitzade`, `app-audit-jupiter`, `staging APK`, and `customer` returned no matches outside ignored generated/vendor/binary paths. |
+| 5.2 | Complete | Sanitized local/private planning and progress references. Sweep for the configured sensitive-term list returned no matches outside ignored generated/vendor/binary paths. |
 
 ## GATE 5 Evidence
 
@@ -97,3 +97,5 @@ Stop at GATE 1 for human/orchestrator review.
 - `package.json` `bin.app-audit` points to `./dist/src/cli/index.js`, which exists after build and preserves the Node shebang.
 - `.github` contains no workflow files; hosted CI implementation is intentionally paused.
 - Spawned Phase 5 public-readiness review found three issues: npm `bin` path, compiled test files in package dry-run, and internal planning wording in `docs/ci.md`. All three were fixed and rechecked with `npm pack --dry-run` plus a focused docs edit.
+- End-to-end determinism check passed across two identical JSON runs each for three public OSS APKs: EteSync Notes, Flutter McSweepy, and Cache Cleaner Widget downloaded from F-Droid to `/tmp`.
+- Real failing gate check passed: `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exited 1 with `overall score 51 is below 99`.
