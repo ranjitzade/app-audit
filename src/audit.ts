@@ -5,12 +5,28 @@ import { analyzeReactNative } from "./analyzers/reactNative.js";
 import { analyzeSize } from "./analyzers/size.js";
 import { decodeManifest } from "./parsers/android/binaryXml.js";
 import { indexArtifact } from "./parsers/android/zipReader.js";
+import { ipaCategory, parseIpa } from "./parsers/ios/ipa.js";
 import { AuditReportSchema, type AuditReport, type Category } from "./report/schema.js";
 import { scoreCategories } from "./scoring/score.js";
 import { loadWeights } from "./scoring/weights.js";
 
 export async function auditArtifact(path: string): Promise<AuditReport> {
   const index = await indexArtifact(path);
+  if (index.type === "ipa") {
+    const parsed = await parseIpa(path);
+    const categories = [ipaCategory(parsed)];
+    const scored = scoreCategories(categories, await loadWeights(path));
+    return AuditReportSchema.parse({
+      artifact: {
+        path,
+        type: "ipa",
+        sizeBytes: index.sizeBytes,
+        framework: "ios"
+      },
+      categories: scored.categories,
+      overallScore: scored.overallScore
+    });
+  }
   const manifestBytes = await index.readEntry("AndroidManifest.xml");
   const manifest = decodeManifest(manifestBytes);
   const framework = detectFramework(index);

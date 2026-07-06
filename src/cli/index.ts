@@ -2,12 +2,17 @@
 import { writeFile } from "node:fs/promises";
 import { Command } from "commander";
 import { auditArtifact } from "../audit.js";
+import { runMcpServer } from "../mcp/server.js";
 import { renderHtmlReport } from "../report/html.js";
 import type { AuditReport } from "../report/schema.js";
 
 const program = new Command();
 
 program.name("app-audit").description("Static audits for mobile app artifacts.").version("0.1.0");
+
+program.command("mcp").description("start the app-audit MCP stdio server").action(async () => {
+  await runMcpServer();
+});
 
 program
   .command("report")

@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
+import bplistCreator from "bplist-creator";
 import { auditArtifact } from "../../src/audit.js";
 import { buildManifestFixture } from "../../test/helpers/axmlFixture.js";
 
@@ -73,9 +74,28 @@ await writeFile(
 );
 await writeGolden("multiabi.apk");
 
+await writeFile(
+  join(root, "sample.ipa"),
+  createZip([
+    {
+      name: "Payload/Sample.app/Info.plist",
+      bytes: bplistCreator({
+        CFBundleIdentifier: "dev.appaudit.sample",
+        CFBundleName: "Sample",
+        CFBundleShortVersionString: "1.0",
+        CFBundleVersion: "1"
+      })
+    },
+    { name: "Payload/Sample.app/Frameworks/Sample.framework/Sample", bytes: Buffer.from("MachO .symtab") },
+    { name: "Payload/Sample.app/Assets.car", bytes: Buffer.from("CARHEADER") },
+    { name: "Payload/Sample.app.dSYM/Contents/Resources/DWARF/Sample", bytes: Buffer.from("debug symbols") }
+  ])
+);
+await writeGolden("sample.ipa");
+
 async function writeGolden(apkName: string): Promise<void> {
   const report = await auditArtifact(join("fixtures", apkName));
-  await writeFile(join(root, apkName.replace(/\.apk$/, ".golden.json")), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(join(root, apkName.replace(/\.(apk|ipa)$/, ".golden.json")), `${JSON.stringify(report, null, 2)}\n`);
 }
 
 function createZip(entries: ZipEntryInput[]): Buffer {

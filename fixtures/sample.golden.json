@@ -1,28 +1,38 @@
 {
   "artifact": {
-    "path": "fixtures/sample.apk",
-    "type": "apk",
-    "sizeBytes": 820,
-    "framework": "native"
+    "path": "fixtures/sample.ipa",
+    "type": "ipa",
+    "sizeBytes": 826,
+    "framework": "ios"
   },
   "categories": [
     {
-      "id": "size",
-      "score": 100,
-      "findings": []
-    },
-    {
-      "id": "build-config",
-      "score": 85,
+      "id": "ios",
+      "score": 53,
       "findings": [
         {
-          "id": "r8-missing-or-weak",
+          "id": "ios-asset-catalogs",
+          "severity": "info",
+          "title": "Asset catalogs packaged",
+          "detail": "Compiled asset catalogs total 9 bytes.",
+          "sizeImpactBytes": 9
+        },
+        {
+          "id": "ios-dsym-shipped",
+          "severity": "fail",
+          "title": "dSYM bundle is packaged",
+          "detail": "Payload/Sample.app.dSYM/Contents/Resources/DWARF/Sample appears to ship debug symbols.",
+          "sizeImpactBytes": 13
+        },
+        {
+          "id": "ios-native-symbols",
           "severity": "warn",
-          "title": "R8 obfuscation appears weak or disabled",
-          "detail": "Dex strings contain many readable Java/Kotlin class names."
+          "title": "Native symbols appear bundled",
+          "detail": "Payload/Sample.app/Frameworks/Sample.framework/Sample contains symbol markers.",
+          "sizeImpactBytes": 13
         }
       ]
     }
   ],
-  "overallScore": 93
+  "overallScore": 53
 }
