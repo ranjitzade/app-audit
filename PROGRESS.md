@@ -101,3 +101,4 @@ Stop at GATE 1 for human/orchestrator review.
 - Real failing gate check passed: `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exited 1 with `overall score 51 is below 99`.
 - GitHub publication complete: repository visibility is `PUBLIC`; tag `v0.1.0` is pushed; release `v0.1.0` is published with `app-audit-0.1.0.tgz` attached.
 - Npm publication remains blocked by local npm authentication: `npm whoami` exits with `ENEEDAUTH`. Package publication is otherwise prepared via `publishConfig.access=public`, `prepublishOnly`, and a clean package tarball.
+- Rechecked on 2026-07-07: GitHub release remains public; `npm whoami` still exits with `ENEEDAUTH`; `npm view app-audit version` still returns `E404`.
