@@ -13,7 +13,8 @@ describe("renderHtmlReport", () => {
           findings: [{ id: "android-debuggable", severity: "fail", title: "Debuggable", detail: "debuggable=true", sizeImpactBytes: 2048 }]
         }
       ],
-      overallScore: 42
+      overallScore: 42,
+      notApplicable: []
     } satisfies AuditReport);
 
     expect(html).toContain("<!doctype html>");
