@@ -1,0 +1,76 @@
+name: action-test
+
+on:
+  push:
+    branches: [feat/v0.2.0-release]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack the tarball
+        id: pack
+        run: echo "tgz=$PWD/$(npm pack --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Case a, clean fixture, no gate
+        id: a
+        uses: ./
+        with:
+          artifact: fixtures/clean.apk
+          package-spec: ${{ steps.pack.outputs.tgz }}
+          comment: "true"
+      - name: Case a, comment file starts with the marker
+        run: |
+          first="$(head -n 1 "$RUNNER_TEMP/app-audit-comment.md")"
+          test "$first" = "<!-- app-audit-comment -->"
+          test "${{ steps.a.outputs.exit-code }}" = "0"
+
+      - name: Case b, debuggable fixture, gate 80
+        id: b
+        continue-on-error: true
+        uses: ./
+        with:
+          artifact: fixtures/debuggable.apk
+          fail-under: "80"
+          package-spec: ${{ steps.pack.outputs.tgz }}
+          comment: "false"
+      - name: Case b, the gate breach failed the step
+        env:
+          OUTCOME: ${{ steps.b.outcome }}
+          EXIT_CODE: ${{ steps.b.outputs.exit-code }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$EXIT_CODE" = "1"
+
+      - name: Case c, debuggable fixture, no gate
+        id: c
+        uses: ./
+        with:
+          artifact: fixtures/debuggable.apk
+          package-spec: ${{ steps.pack.outputs.tgz }}
+          comment: "false"
+
+      - name: Case d, path containing a space
+        run: |
+          mkdir -p "fixture copy"
+          cp fixtures/clean.apk "fixture copy/clean app.apk"
+      - name: Case d, audit it
+        id: d
+        uses: ./
+        with:
+          artifact: fixture copy/clean app.apk
+          package-spec: ${{ steps.pack.outputs.tgz }}
+          comment: "false"
