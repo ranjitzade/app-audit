@@ -41,14 +41,13 @@ export async function analyzeSize(index: ArtifactIndex, layout: ModuleLayout = A
     }
   }
 
-  for (const sameSizeEntries of duplicateSizeGroups(files.filter((candidate) => layout.kind !== "aab" || !isBundleMetadata(candidate.name)))) {
-    const bytesByName = await readEntryBytes(index, sameSizeEntries);
-    for (const entry of sameSizeEntries) {
-      const bytes = bytesByName.get(entry.name);
-      if (!bytes) continue;
-      const hash = createHash("sha256").update(bytes).digest("hex");
-      hashes.set(hash, [...(hashes.get(hash) ?? []), entry.name]);
-    }
+  const duplicateCandidates = duplicateSizeGroups(files.filter((candidate) => layout.kind !== "aab" || !isBundleMetadata(candidate.name))).flat();
+  const candidateBytes = await readEntryBytes(index, duplicateCandidates);
+  for (const entry of duplicateCandidates) {
+    const bytes = candidateBytes.get(entry.name);
+    if (!bytes) continue;
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    hashes.set(hash, [...(hashes.get(hash) ?? []), entry.name]);
   }
 
   const duplicates = [...hashes.values()]
