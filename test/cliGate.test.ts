@@ -43,7 +43,7 @@ describe("report CLI gates", () => {
   });
 
   it("fails when a category score is below --fail-on-category", async () => {
-    await expect(run(["report", debuggable, "--fail-on-category", "build-config:99"])).rejects.toMatchObject({
+    await expect(run(["report", debuggable, "--fail-on-category", "build-config:99", "--no-html"])).rejects.toMatchObject({
       code: 1,
       stderr: expect.stringContaining("build-config")
     });
