@@ -46,12 +46,12 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "@xmldom/xmldom": "^0.8.10",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xmldom/xmldom": "^0.9.12",
     "bplist-parser": "^0.3.2",
     "commander": "^12.1.0",
     "yauzl": "^3.2.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",

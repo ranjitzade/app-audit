@@ -16,7 +16,7 @@ const WeightsOverrideSchema = z.object({
       fail: z.number().min(0).optional()
     })
     .optional(),
-  findings: z.record(z.number().min(0)).optional()
+  findings: z.record(z.string(), z.number().min(0)).optional()
 });
 
 export const DEFAULT_WEIGHTS: ScoreWeights = {
