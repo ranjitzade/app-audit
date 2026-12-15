@@ -14,4 +14,9 @@ describe("composite action", () => {
     expect(actionYml).toContain("github.event_name == 'pull_request'");
     expect(actionYml).toContain("github.event.pull_request.head.repo.full_name == github.repository");
   });
+
+  it("ends option parsing before the artifact path", () => {
+    expect(actionYml).toContain('app-audit "${args[@]}"');
+    expect(actionYml).toContain('args+=(-- "$ARTIFACT")');
+  });
 });

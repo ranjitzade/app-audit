@@ -43,10 +43,11 @@ runs:
       run: |
         md="$RUNNER_TEMP/app-audit-comment.md"
         rm -f "$md"
-        args=(report "$ARTIFACT" --no-html --markdown "$md")
+        args=(report --no-html --markdown "$md")
         if [ -n "$FAIL_UNDER" ]; then
           args+=(--fail-under "$FAIL_UNDER")
         fi
+        args+=(-- "$ARTIFACT")
         set +e
         npx --yes --package "$PACKAGE_SPEC" -- app-audit "${args[@]}"
         code=$?
