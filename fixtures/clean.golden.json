@@ -1,0 +1,29 @@
+{
+  "artifact": {
+    "path": "fixtures/clean.apk",
+    "type": "apk",
+    "sizeBytes": 803,
+    "framework": "native"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 100,
+      "findings": []
+    },
+    {
+      "id": "build-config",
+      "score": 92,
+      "findings": [
+        {
+          "id": "multiple-abis",
+          "severity": "info",
+          "title": "Native libraries are packaged in the APK",
+          "detail": "APK contains native libraries for arm64-v8a."
+        }
+      ]
+    }
+  ],
+  "overallScore": 96,
+  "notApplicable": []
+}
