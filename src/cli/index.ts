@@ -5,7 +5,7 @@ import { auditArtifact } from "../audit.js";
 import { runMcpServer } from "../mcp/server.js";
 import { renderHtmlReport } from "../report/html.js";
 import { renderMarkdown } from "../report/markdown.js";
-import type { AuditReport } from "../report/schema.js";
+import { KNOWN_CATEGORY_IDS, type AuditReport } from "../report/schema.js";
 import { type GateOutcome, renderScorecard, shouldUseColor } from "../report/terminal.js";
 import { packageVersion } from "../version.js";
 
@@ -79,6 +79,9 @@ function collectCategoryGate(value: string, previous: CategoryGate[]): CategoryG
   const score = Number(scoreValue);
   if (!id || scoreValue == null || scoreValue.trim() === "" || !Number.isFinite(score) || score < 0 || score > 100) {
     throw new Error(`Invalid --fail-on-category value: ${value}. Expected <id>:<score>.`);
+  }
+  if (!(KNOWN_CATEGORY_IDS as readonly string[]).includes(id)) {
+    throw new Error(`Unknown category in --fail-on-category: ${id}. Valid categories: ${KNOWN_CATEGORY_IDS.join(", ")}.`);
   }
   return [...previous, { id, score }];
 }

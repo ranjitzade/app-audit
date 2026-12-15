@@ -86,6 +86,10 @@ async function mergeWeightsFromFile(base: ScoreWeights, rcPath: string): Promise
   } catch {
     throw new Error(`Invalid .appauditrc (${rcPath}): not valid JSON`);
   }
+  const unsafePath = findPrototypeKey(json, []);
+  if (unsafePath) {
+    throw new Error(`Invalid .appauditrc (${rcPath}): forbidden key ${unsafePath.join(".")}`);
+  }
   const result = WeightsOverrideSchema.safeParse(json);
   if (!result.success) {
     throw new Error(`Invalid .appauditrc (${rcPath}): ${describeIssues(result.error.issues)}`);
@@ -94,6 +98,17 @@ async function mergeWeightsFromFile(base: ScoreWeights, rcPath: string): Promise
     defaultPenalties: { ...base.defaultPenalties, ...result.data.defaultPenalties },
     findings: { ...base.findings, ...result.data.findings }
   };
+}
+
+/** Returns the path of the first `__proto__` key found anywhere in parsed JSON. */
+function findPrototypeKey(value: unknown, path: string[]): string[] | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "__proto__") return [...path, key];
+    const found = findPrototypeKey(child, [...path, key]);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 function describeIssues(issues: readonly z.core.$ZodIssue[]): string {

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Every category id the analyzers can emit. Used to validate gate flags. */
+export const KNOWN_CATEGORY_IDS = ["size", "build-config", "react-native", "flutter", "ios"] as const;
+
 export const FindingSchema = z.object({
   id: z.string(),
   severity: z.enum(["info", "warn", "fail"]),

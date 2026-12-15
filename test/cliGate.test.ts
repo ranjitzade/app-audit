@@ -56,6 +56,22 @@ describe("report CLI gates", () => {
     });
   });
 
+  it("rejects an unknown category name with one line listing the valid names", async () => {
+    const error = await run(["report", debuggable, "--fail-on-category", "buildconfig:50", "--no-html"]).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: 2 });
+    const { stderr } = error as { stderr: string };
+    expect(stderr).toMatch(/^app-audit: [^\n]*\n$/);
+    for (const name of ["size", "build-config", "react-native", "flutter", "ios"]) expect(stderr).toContain(name);
+    expect(stderr).toContain("buildconfig");
+  });
+
+  it("keeps exit 1 for a known category that this artifact does not have", async () => {
+    await expect(run(["report", debuggable, "--fail-on-category", "flutter:50", "--no-html"])).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining("category flutter was not found")
+    });
+  });
+
   it("rejects out-of-range category gates", async () => {
     await expect(run(["report", debuggable, "--fail-on-category", "build-config:101"])).rejects.toMatchObject({
       code: 2,

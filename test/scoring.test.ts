@@ -126,6 +126,17 @@ describe("strict .appauditrc", () => {
     expect((await loadRc('{"findings":{"android-debuggable":-1}}')).message).toContain("findings.android-debuggable");
   });
 
+  it("rejects a __proto__ key at the top level", async () => {
+    const error = await loadRc('{"__proto__":{"findings":{}}}');
+    expect(error.message).toContain("__proto__");
+    expect(error.message).not.toContain("\n");
+  });
+
+  it("rejects a __proto__ key nested anywhere", async () => {
+    expect((await loadRc('{"findings":{"__proto__":5}}')).message).toContain("__proto__");
+    expect((await loadRc('{"defaultPenalties":{"warn":3,"extra":{"a":[{"__proto__":1}]}}}')).message).toContain("__proto__");
+  });
+
   it("rejects invalid JSON", async () => {
     expect((await loadRc("{")).message).toContain("not valid JSON");
   });
