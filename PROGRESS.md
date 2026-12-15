@@ -102,3 +102,40 @@ Stop at GATE 1 for human/orchestrator review.
 - GitHub publication complete: repository visibility is `PUBLIC`; tag `v0.1.0` is pushed; release `v0.1.0` is published with `app-audit-0.1.0.tgz` attached.
 - Npm publication remains blocked by local npm authentication: `npm whoami` exits with `ENEEDAUTH`. Package publication is otherwise prepared via `publishConfig.access=public`, `prepublishOnly`, and a clean package tarball.
 - Rechecked on 2026-07-07: GitHub release remains public; `npm whoami` still exits with `ENEEDAUTH`; `npm view app-audit version` still returns `E404`.
+
+## v0.2.0 release
+
+### Lane 0
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane A
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane B
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane C
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane D
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane E
+
+| ID | Status | Evidence |
+|----|--------|----------|
+
+### Lane F
+
+| ID | Status | Evidence |
+|----|--------|----------|
