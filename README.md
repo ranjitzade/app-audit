@@ -76,3 +76,21 @@ Fixtures and golden reports are documented in [fixtures/README.md](fixtures/READ
 ## License
 
 MIT
+
+<!-- scoring-table:start -->
+| Finding | Penalty |
+| --- | --- |
+| Default for `info` findings | 2 |
+| Default for `warn` findings | 10 |
+| Default for `fail` findings | 35 |
+| `android-debuggable` | 60 |
+| `r8-missing-or-weak` | 15 |
+| `native-debug-symbols` | 12 |
+| `baseline-profile-missing` | 4 |
+| `multiple-abis` | 8 |
+| `duplicate-file-content` | 3 |
+| `duplicate-file-content-summary` | 1 |
+| `stored-compressible-entry` | 2 |
+
+Other findings use the default penalty for their severity.
+<!-- scoring-table:end -->
