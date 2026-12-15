@@ -29,7 +29,7 @@
   },
   "files": [
     "dist/src",
-    "docs"
+    "docs/*.md"
   ],
   "publishConfig": {
     "access": "public"
