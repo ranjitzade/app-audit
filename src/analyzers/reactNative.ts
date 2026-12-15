@@ -40,7 +40,8 @@ export async function analyzeReactNative(index: ArtifactIndex, layout: ModuleLay
     }
   }
 
-  const sourcemaps = index.entries.filter((entry) => /\.map$/i.test(entry.name));
+  /** Bundle metadata (such as the R8 mapping) never reaches a device, so only module content counts. */
+  const sourcemaps = index.entries.filter((entry) => /\.map$/i.test(entry.name) && layout.roots.some((root) => entry.name.startsWith(root)));
   for (const sourcemap of sourcemaps) {
     findings.push({
       id: "rn-source-map-shipped",

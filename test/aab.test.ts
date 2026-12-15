@@ -9,6 +9,7 @@ import { AuditReportSchema } from "../src/report/schema.js";
 import { analyzeBuildConfig } from "../src/analyzers/buildConfig.js";
 import { detectFramework } from "../src/analyzers/framework.js";
 import { analyzeSize } from "../src/analyzers/size.js";
+import { analyzeReactNative } from "../src/analyzers/reactNative.js";
 import { APK_LAYOUT, detectLayout, manifestPath, underModuleDir } from "../src/parsers/android/layout.js";
 import type { ArtifactIndex } from "../src/parsers/android/zipReader.js";
 import { scoreCategories } from "../src/scoring/score.js";
@@ -170,5 +171,41 @@ describe("auditArtifact on fixtures/sample.aab", () => {
     const copy = join(tempDir, "x.zip");
     await copyFile("fixtures/sample.apk", copy);
     await expect(auditArtifact(copy)).rejects.toThrow("Unsupported artifact type: .zip. Expected .apk, .aab or .ipa.");
+  });
+});
+
+describe("bundle metadata is not app content", () => {
+  it("does not flag the R8 mapping file as a shipped source map", async () => {
+    const index = fakeIndex([
+      ...modules,
+      entry("base/assets/index.android.bundle", "__d("),
+      entry("BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map", "a -> b:")
+    ]);
+    const category = await analyzeReactNative(index, detectLayout(index));
+    expect(category.findings.map((finding) => finding.id)).not.toContain("rn-source-map-shipped");
+  });
+
+  it("still flags a source map inside a module", async () => {
+    const index = fakeIndex([...modules, entry("base/assets/index.android.bundle", "__d("), entry("base/assets/index.android.bundle.map", "{}")]);
+    const category = await analyzeReactNative(index, detectLayout(index));
+    expect(category.findings.map((finding) => finding.id)).toContain("rn-source-map-shipped");
+  });
+
+  it("ignores manifests, bundle metadata and pb config files when looking for duplicates", async () => {
+    const index = fakeIndex([
+      entry("base/manifest/AndroidManifest.xml", "same-manifest"),
+      entry("feature/manifest/AndroidManifest.xml", "same-manifest"),
+      entry("BundleConfig.pb", "same-config"),
+      entry("BUNDLE-METADATA/a/one.txt", "same-meta"),
+      entry("BUNDLE-METADATA/b/two.txt", "same-meta"),
+      entry("base/native.pb", "same-pb"),
+      entry("feature/native.pb", "same-pb"),
+      entry("base/assets/a.txt", "same-asset"),
+      entry("feature/assets/b.txt", "same-asset")
+    ]);
+    const size = await analyzeSize(index, detectLayout(index));
+    const duplicates = size.findings.filter((finding) => finding.id === "duplicate-file-content");
+    expect(duplicates).toHaveLength(1);
+    expect(duplicates[0]?.detail).toContain("base/assets/a.txt");
   });
 });

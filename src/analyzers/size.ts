@@ -41,7 +41,7 @@ export async function analyzeSize(index: ArtifactIndex, layout: ModuleLayout = A
     }
   }
 
-  for (const sameSizeEntries of duplicateSizeGroups(files)) {
+  for (const sameSizeEntries of duplicateSizeGroups(files.filter((candidate) => layout.kind !== "aab" || !isBundleMetadata(candidate.name)))) {
     const bytesByName = await readEntryBytes(index, sameSizeEntries);
     for (const entry of sameSizeEntries) {
       const bytes = bytesByName.get(entry.name);
@@ -118,6 +118,11 @@ function addToGroup(groups: SizeCategory["groups"], name: string, size: number, 
 
 function duplicateImpact(index: ArtifactIndex, names: string[]): number {
   return names.slice(1).reduce((total, name) => total + (index.entries.find((entry) => entry.name === name)?.uncompressedSize ?? 0), 0);
+}
+
+/** Module manifests, bundle metadata and protobuf config files repeat by design in a bundle. */
+function isBundleMetadata(name: string): boolean {
+  return name.startsWith("BUNDLE-METADATA/") || name.endsWith("/manifest/AndroidManifest.xml") || name.endsWith(".pb");
 }
 
 function duplicateSizeGroups(entries: ArtifactIndex["entries"]): ArtifactIndex["entries"][] {
