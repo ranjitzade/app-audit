@@ -75,6 +75,25 @@ await writeFile(
 await writeGolden("multiabi.apk");
 
 await writeFile(
+  join(root, "clean.apk"),
+  createZip([
+    {
+      name: "AndroidManifest.xml",
+      bytes: buildManifestFixture({
+        packageName: "dev.appaudit.clean",
+        minSdk: 24,
+        targetSdk: 35,
+        debuggable: false
+      })
+    },
+    { name: "classes.dex", bytes: Buffer.from("La/a; La/b; Lb/a;") },
+    { name: "assets/dexopt/baseline.prof", bytes: Buffer.from("profile") },
+    { name: "lib/arm64-v8a/libclean.so", bytes: Buffer.from("ELF stripped") }
+  ])
+);
+await writeGolden("clean.apk");
+
+await writeFile(
   join(root, "sample.ipa"),
   createZip([
     {
