@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import type { Category, Finding } from "../report/schema.js";
+import type { Finding, NotApplicable } from "../report/schema.js";
+import { APK_LAYOUT, underModuleDir, type AnalyzerCategory, type ModuleLayout } from "../parsers/android/layout.js";
 import type { ArtifactIndex } from "../parsers/android/zipReader.js";
 
 const MAX_DUPLICATE_FINDINGS = 10;
 
-export interface SizeCategory extends Category {
+export interface SizeCategory extends AnalyzerCategory {
   groups: {
     dex: number;
     native: Record<string, number>;
@@ -14,17 +15,17 @@ export interface SizeCategory extends Category {
   };
 }
 
-export async function analyzeSize(index: ArtifactIndex): Promise<SizeCategory> {
+export async function analyzeSize(index: ArtifactIndex, layout: ModuleLayout = APK_LAYOUT): Promise<SizeCategory> {
   const findings: Finding[] = [];
   const groups: SizeCategory["groups"] = { dex: 0, native: {}, resources: 0, assets: 0, other: 0 };
   const hashes = new Map<string, string[]>();
   const files = index.entries.filter((candidate) => !candidate.name.endsWith("/"));
 
   for (const entry of files) {
-    addToGroup(groups, entry.name, entry.uncompressedSize);
+    addToGroup(groups, entry.name, entry.uncompressedSize, layout);
   }
 
-  const storedCandidates = files.filter(shouldCheckStoredCompression);
+  const storedCandidates = layout.kind === "aab" ? [] : files.filter(shouldCheckStoredCompression);
   const storedBytes = await readEntryBytes(index, storedCandidates);
   for (const entry of storedCandidates) {
     const bytes = storedBytes.get(entry.name);
@@ -76,6 +77,12 @@ export async function analyzeSize(index: ArtifactIndex): Promise<SizeCategory> {
     });
   }
 
+  if (layout.kind === "aab") {
+    const notApplicable: NotApplicable[] = [
+      { id: "stored-compressible-entry", reason: "The store recompresses bundle entries when it builds device APKs." }
+    ];
+    return { id: "size", score: 100, findings, groups, notApplicable };
+  }
   return { id: "size", score: 100, findings, groups };
 }
 
@@ -94,18 +101,18 @@ async function readEntryBytes(index: ArtifactIndex, entries: ArtifactIndex["entr
   return result;
 }
 
-function addToGroup(groups: SizeCategory["groups"], name: string, size: number): void {
+function addToGroup(groups: SizeCategory["groups"], name: string, size: number, layout: ModuleLayout): void {
   if (name.endsWith(".dex")) {
     groups.dex += size;
     return;
   }
-  const abi = /^lib\/([^/]+)\//.exec(name)?.[1];
+  const abi = /^([^/]+)\//.exec(underModuleDir(layout, name, "lib/") ?? "")?.[1];
   if (abi) {
     groups.native[abi] = (groups.native[abi] ?? 0) + size;
     return;
   }
-  if (name.startsWith("res/")) groups.resources += size;
-  else if (name.startsWith("assets/")) groups.assets += size;
+  if (underModuleDir(layout, name, "res/") !== undefined) groups.resources += size;
+  else if (underModuleDir(layout, name, "assets/") !== undefined) groups.assets += size;
   else groups.other += size;
 }
 
