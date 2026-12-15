@@ -1,0 +1,94 @@
+name: app-audit
+description: Audit an Android or iOS app artifact, write a step summary and an optional sticky pull request comment.
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  artifact:
+    description: Path to the apk, aab or ipa to audit.
+    required: true
+  fail-under:
+    description: Fail the job when the overall score is below this number. Empty means report only.
+    required: false
+    default: ""
+  comment:
+    description: Post or update one sticky comment on same-repo pull requests.
+    required: false
+    default: "true"
+  package-spec:
+    description: npm package spec, or a path to a tarball, that provides the app-audit command.
+    required: false
+    default: "app-audit@0.2.0"
+
+outputs:
+  exit-code:
+    description: Exit code of app-audit (0 pass, 1 gate breached, 2 could not analyse).
+    value: ${{ steps.audit.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 20
+
+    - name: Run app-audit
+      id: audit
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.artifact }}
+        FAIL_UNDER: ${{ inputs.fail-under }}
+        PACKAGE_SPEC: ${{ inputs.package-spec }}
+      run: |
+        md="$RUNNER_TEMP/app-audit-comment.md"
+        rm -f "$md"
+        args=(report "$ARTIFACT" --no-html --markdown "$md")
+        if [ -n "$FAIL_UNDER" ]; then
+          args+=(--fail-under "$FAIL_UNDER")
+        fi
+        set +e
+        npx --yes --package "$PACKAGE_SPEC" -- app-audit "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$md" ]; then
+          cat "$md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$code" -eq 0 ]; then
+          echo "breached=false" >> "$GITHUB_OUTPUT"
+        elif [ "$code" -eq 1 ] && [ -n "$FAIL_UNDER" ] && [ -f "$md" ]; then
+          echo "breached=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::error::app-audit failed with exit code $code (not a gate breach)"
+          exit 1
+        fi
+
+    - name: Post or update the pull request comment
+      if: inputs.comment == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        md="$RUNNER_TEMP/app-audit-comment.md"
+        marker="<!-- app-audit-comment -->"
+        existing="$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)" || existing=""
+        if [ -n "$existing" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@"$md" > /dev/null \
+            || echo "::warning::Could not update the pull request comment; the step summary still has the report."
+        else
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file "$md" \
+            || echo "::warning::Could not post the pull request comment; the step summary still has the report."
+        fi
+
+    - name: Apply the gate
+      if: steps.audit.outputs.breached == 'true'
+      shell: bash
+      env:
+        FAIL_UNDER: ${{ inputs.fail-under }}
+      run: |
+        echo "::error::Score is below the gate of $FAIL_UNDER"
+        exit 1
