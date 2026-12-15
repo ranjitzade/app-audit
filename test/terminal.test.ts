@@ -21,7 +21,7 @@ describe("renderScorecard", () => {
   it("renders header, overall, bars and top issues for debuggable.apk", async () => {
     const report = await auditArtifact("fixtures/debuggable.apk");
     const out = renderScorecard(report, { version: "0.2.0", color: false });
-    expect(out.split("\n")[0]).toMatch(/^app-audit 0\.2\.0   debuggable\.apk   apk, native,/);
+    expect(out.split("\n")[0]).toMatch(/^app-audit 0\.2\.0 {3}debuggable\.apk {3}apk, native,/);
     expect(out).toContain("Overall   51 / 100");
     const overall = out.split("\n").find((line) => line.startsWith("Overall")) ?? "";
     expect(overall).not.toMatch(/PASS|FAIL/);
