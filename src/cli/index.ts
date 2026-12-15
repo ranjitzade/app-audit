@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { writeFile } from "node:fs/promises";
-import { Command } from "commander";
+import { Command, CommanderError } from "commander";
 import { auditArtifact } from "../audit.js";
 import { runMcpServer } from "../mcp/server.js";
 import { renderHtmlReport } from "../report/html.js";
@@ -9,6 +9,7 @@ import { packageVersion } from "../version.js";
 
 const program = new Command();
 
+program.exitOverride();
 program.name("app-audit").description("Static audits for mobile app artifacts.").version(packageVersion());
 
 program.command("mcp").description("start the app-audit MCP stdio server").action(async () => {
@@ -35,7 +36,11 @@ program
     enforceGates(report, options);
   });
 
-await program.parseAsync();
+try {
+  await program.parseAsync();
+} catch (error) {
+  process.exitCode = exitCodeFor(error);
+}
 
 interface ReportOptions {
   json?: boolean;
@@ -79,4 +84,14 @@ function enforceGates(report: AuditReport, options: ReportOptions): void {
     process.stderr.write(`${failures.join("\n")}\n`);
     process.exitCode = 1;
   }
+}
+
+/** Maps a thrown error to an exit code; non-commander errors print one stderr line. */
+function exitCodeFor(error: unknown): number {
+  if (error instanceof CommanderError) {
+    return error.code === "commander.helpDisplayed" || error.code === "commander.version" ? 0 : 2;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`app-audit: ${message.split("\n")[0]}\n`);
+  return 2;
 }
