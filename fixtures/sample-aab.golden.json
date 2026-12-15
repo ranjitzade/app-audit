@@ -1,0 +1,52 @@
+{
+  "artifact": {
+    "path": "fixtures/sample.aab",
+    "type": "aab",
+    "sizeBytes": 2072,
+    "framework": "native"
+  },
+  "categories": [
+    {
+      "id": "size",
+      "score": 97,
+      "findings": [
+        {
+          "id": "duplicate-file-content",
+          "severity": "warn",
+          "title": "Duplicate file content",
+          "detail": "base/lib/arm64-v8a/libfixture.so, base/lib/x86_64/libfixture.so have identical content.",
+          "sizeImpactBytes": 11
+        }
+      ]
+    },
+    {
+      "id": "build-config",
+      "score": 25,
+      "findings": [
+        {
+          "id": "android-debuggable",
+          "severity": "fail",
+          "title": "Android app is debuggable",
+          "detail": "android:debuggable=true allows debugger attachment in release-like artifacts."
+        },
+        {
+          "id": "r8-missing-or-weak",
+          "severity": "warn",
+          "title": "R8 obfuscation appears weak or disabled",
+          "detail": "Dex strings contain many readable Java/Kotlin class names."
+        }
+      ]
+    }
+  ],
+  "overallScore": 61,
+  "notApplicable": [
+    {
+      "id": "stored-compressible-entry",
+      "reason": "The store recompresses bundle entries when it builds device APKs."
+    },
+    {
+      "id": "multiple-abis",
+      "reason": "A bundle carries every ABI; the store splits it per device."
+    }
+  ]
+}

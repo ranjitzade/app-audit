@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { auditArtifact } from "../src/audit.js";
+import { indexArtifact } from "../src/parsers/android/zipReader.js";
+import { decodeProtoManifest } from "../src/parsers/android/protoManifest.js";
+import { AuditReportSchema } from "../src/report/schema.js";
 import { analyzeBuildConfig } from "../src/analyzers/buildConfig.js";
 import { detectFramework } from "../src/analyzers/framework.js";
 import { analyzeSize } from "../src/analyzers/size.js";
@@ -120,5 +127,48 @@ describe("aab aware analyzers", () => {
       ).categories.map((category) => [category.id, category.score]);
     };
     expect(await scoreOf(noisy)).toEqual(await scoreOf(quiet));
+  });
+});
+
+describe("auditArtifact on fixtures/sample.aab", () => {
+  let tempDir: string | undefined;
+
+  afterEach(async () => {
+    if (tempDir) await rm(tempDir, { recursive: true, force: true });
+    tempDir = undefined;
+  });
+
+  it("decodes the real bundletool manifest", async () => {
+    const index = await indexArtifact("fixtures/sample.aab");
+    const manifest = decodeProtoManifest(await index.readEntry("base/manifest/AndroidManifest.xml"));
+    expect(manifest.packageName).toBe("dev.appaudit.bundle");
+    expect(manifest.minSdk).toBe(24);
+    expect(manifest.targetSdk).toBe(35);
+    expect(manifest.debuggable).toBe(true);
+    expect(manifest.permissions).toContain("android.permission.INTERNET");
+  });
+
+  it("audits the bundle with not-applicable checks and no native debug symbol finding", async () => {
+    const report = await auditArtifact("fixtures/sample.aab");
+    const findings = report.categories.flatMap((category) => category.findings.map((finding) => finding.id));
+    expect(report.artifact.type).toBe("aab");
+    expect(findings).toContain("android-debuggable");
+    expect(findings).toContain("r8-missing-or-weak");
+    expect(findings).not.toContain("native-debug-symbols");
+    expect(findings).not.toContain("multiple-abis");
+    expect(report.notApplicable.map((item) => item.id)).toContain("multiple-abis");
+    for (const category of report.categories) expect(category).not.toHaveProperty("notApplicable");
+  });
+
+  it("equals the committed golden report", async () => {
+    const golden = AuditReportSchema.parse(JSON.parse(await readFile("fixtures/sample-aab.golden.json", "utf8")));
+    expect(await auditArtifact("fixtures/sample.aab")).toStrictEqual(golden);
+  });
+
+  it("rejects an unsupported extension with a one-line message", async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "appaudit-zip-"));
+    const copy = join(tempDir, "x.zip");
+    await copyFile("fixtures/sample.apk", copy);
+    await expect(auditArtifact(copy)).rejects.toThrow("Unsupported artifact type: .zip. Expected .apk, .aab or .ipa.");
   });
 });
