@@ -38,8 +38,8 @@ Stop at GATE 1 for human/orchestrator review.
 - `npm run test:coverage` passes parser thresholds: all parser files 85.15% lines; `binaryXml.ts` 86.72%; `zipReader.ts` 83.91%.
 - `npm run lint` passes.
 - `npm run build` passes.
-- HTML report renders to `/tmp/app-audit-debuggable.html`.
-- `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exits nonzero and writes HTML.
+- HTML report renders to `app-audit-debuggable.html`.
+- `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html app-audit-debuggable.html --fail-under 99` exits nonzero and writes HTML.
 - Source-only shell-out scan returned no matches: `rg "node:child_process|child_process|\bspawn\b|\bexecFile\b|\bexecSync\b|\baapt2?\b|\bapkanalyzer\b" src package.json`.
 - Dogfood findings judged plausible for a debug APK: `android-debuggable`, weak R8 signal, missing baseline profile, native ABI packaging, duplicate fonts/resources.
 
@@ -97,45 +97,42 @@ Stop at GATE 1 for human/orchestrator review.
 - `package.json` `bin.app-audit` points to `./dist/src/cli/index.js`, which exists after build and preserves the Node shebang.
 - `.github` contains no workflow files; hosted CI implementation is intentionally paused.
 - Spawned Phase 5 public-readiness review found three issues: npm `bin` path, compiled test files in package dry-run, and internal planning wording in `docs/ci.md`. All three were fixed and rechecked with `npm pack --dry-run` plus a focused docs edit.
-- End-to-end determinism check passed across two identical JSON runs each for three public OSS APKs: EteSync Notes, Flutter McSweepy, and Cache Cleaner Widget downloaded from F-Droid to `/tmp`.
-- Real failing gate check passed: `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html /tmp/app-audit-debuggable.html --fail-under 99` exited 1 with `overall score 51 is below 99`.
+- End-to-end determinism check passed across two identical JSON runs each for three public OSS APKs: EteSync Notes, Flutter McSweepy, and Cache Cleaner Widget downloaded from F-Droid to a temporary folder.
+- Real failing gate check passed: `npx tsx src/cli/index.ts report fixtures/debuggable.apk --html app-audit-debuggable.html --fail-under 99` exited 1 with `overall score 51 is below 99`.
 - GitHub publication complete: repository visibility is `PUBLIC`; tag `v0.1.0` is pushed; release `v0.1.0` is published with `app-audit-0.1.0.tgz` attached.
 - Npm publication remains blocked by local npm authentication: `npm whoami` exits with `ENEEDAUTH`. Package publication is otherwise prepared via `publishConfig.access=public`, `prepublishOnly`, and a clean package tarball.
 - Rechecked on 2026-07-07: GitHub release remains public; `npm whoami` still exits with `ENEEDAUTH`; `npm view app-audit version` still returns `E404`.
 
 ## v0.2.0 release
 
-### Lane 0
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane A
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane B
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane C
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane D
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane E
-
-| ID | Status | Evidence |
-|----|--------|----------|
-
-### Lane F
-
-| ID | Status | Evidence |
-|----|--------|----------|
+| ID | Status | Evidence | Commit |
+|----|--------|----------|--------|
+| T1 | Complete | Feature branch and baseline recorded; build, lint, test green | 1870329 |
+| T2 | Complete | Dependency upgrade; production audit 11 to 0 | c9a0a0b |
+| T3 | Complete | Version read from package.json; `--version` prints 0.2.0 | b897360 |
+| T4 | Complete | Optional `notApplicable` report field and schema test | 9b559b2 |
+| T5 | Complete | Exit codes 0, 1, 2; one-line errors, no stack trace | 052178c |
+| T6 | Complete | Terminal scorecard renderer with tests | f93ba20 |
+| T7 | Complete | Markdown PR comment renderer; untrusted text escaped | 8743ab5 |
+| T8 | Complete | Output flag matrix wired, snapshot tested | 6e2f764 |
+| T9 | Complete (PASS) | bundletool 1.18.3 from the official release, checksum verified; no repo change | none |
+| T10 | Complete | Protobuf manifest reader; field numbers checked against real aapt2 output | 641751a |
+| T11 | Complete | Module-aware analyzers for app bundles | 577f346 |
+| T12 | Complete | Scripted 2072-byte `sample.aab`, reproducible | eb5b4c1 |
+| T13 | Complete | Bundles audited end to end, not-applicable block | a128ae8 |
+| T14 | Complete | Strict `.appauditrc`: unknown key exits 2 and names it | 6e36655 |
+| T15 | Complete | Regex guard against network and shell use in `src` | ce61b21 |
+| T16 | Complete | Package ships `dist/src` and markdown docs only; tarball 48 files | 5c29096 |
+| T17 | Complete | `clean.apk` fixture and good versus bad comparison test | da90def |
+| T18 | Local done; CI pending | Workflow written. Pending: GitHub Actions has not run yet | 85a8360 |
+| T19 | Local done; CI pending | Composite Action and contract tests; actionlint clean. Pending: GitHub Actions has not run yet | 8a808e0, 31bfde1 |
+| T20 | Local done; CI pending | Smoke workflow and CI docs. Pending: GitHub Actions has not run yet | 022159d |
+| T21 | Complete | Real report screenshot of `oss-react-native.apk`, score 74 | 606a79c |
+| T22 | Complete | README scoring table generated from the weights, test keeps it in step | d62a45c |
+| T23 | Complete | README rewritten so each claim has a test; limits stated | 0d0d90d |
+| P2-fix | Complete | Source-map check, one-pass duplicate read, prototype keys, unknown gate category; 4 commits | dcb0d2e, 5fe841a, 969ac1e, d6b59b9 |
+| P2b-fix | Complete | Duplicate hashing in one pass (peak 3455 MB to 216 MB), `.pb` rule, category list test, MCP `get_findings` needs an audit first | 473ddd8, f834b77, 8bcb6b1 |
+| Lint fix | Complete | Counted space in scorecard test pattern; lint clean | 244e6f6 |
+| T24 | Complete (PASS) | Clean clone: lint, build, 134 tests, production audit 0; tarball installed in an empty folder and run | none |
+| R16 | Complete | Final fixes: docs claims, Node 24, grouped top issues, test runner 4.1.12; see the final commits on the branch | see git log |
+| T25 to T29 | Not started | Pull request, owner review, publish, post-publish checks, tags | none |
