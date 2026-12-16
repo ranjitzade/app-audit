@@ -12,7 +12,7 @@ Needs Node 20 or newer.
 npx app-audit report app-release.apk
 ```
 
-Real output for the open source React Native app in `fixtures/oss-react-native.apk` (shortened):
+Real output for the open source React Native app in `fixtures/oss-react-native.apk`. Findings with the same id are grouped into one row with a count:
 
 ```text
 Wrote report.html
@@ -27,8 +27,10 @@ Categories
 
 Top issues
   WARN  rn-js-bundle-large  Large JavaScript bundle
-  WARN  duplicate-file-content  Duplicate file content
-  ...
+  WARN  duplicate-file-content  Duplicate file content (10)
+  WARN  r8-missing-or-weak  R8 obfuscation appears weak or disabled
+  WARN  multiple-abis  Native libraries are packaged in the APK
+  WARN  rn-hermes-missing  Hermes runtime not detected
 ```
 
 The default run writes `report.html` in the current folder. The same command works on `.aab` and `.ipa` files. No other file extension is accepted.
@@ -119,7 +121,7 @@ Other findings use the default penalty for their severity.
 
 ## Configuration
 
-Create `.appauditrc` in the working directory or beside the artifact to change penalties. If both exist, the file beside the artifact wins.
+Create `.appauditrc` in the working directory or beside the artifact to change penalties. If both exist, both apply. A value in the file beside the artifact overrides the same value in the working folder's file.
 
 ```json
 {

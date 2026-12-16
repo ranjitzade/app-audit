@@ -24,7 +24,7 @@ jobs:
       - name: Build the app
         run: ./build-app.sh
       - name: Audit the artifact
-        uses: ranjitzade/app-audit@v0.2.0 # tag exists after the v0.2.0 release
+        uses: ranjitzade/app-audit@v0
         with:
           artifact: build/app/outputs/apk/release/app-release.apk
           fail-under: "80"
@@ -48,6 +48,10 @@ Output: `exit-code` (0 pass, 1 gate breached, 2 could not analyse).
 - **Report only (default):** `fail-under` is empty. The job passes whenever the report is written.
 - **Gate:** `fail-under` is set and the score is below it. The job fails in the last step with a `::error::` line. The summary and comment are still written first.
 - **Could not analyse (exit 2):** the job fails at once with a `::error::` line. This is not a gate breach, so the comment is not updated with a verdict.
+
+### The `.appauditrc` file is part of the gate
+
+An `.appauditrc` committed to the repository changes the penalties, so it changes the score and the gate result. A pull request that edits it can make a failing build pass. Review changes to that file like any other CI configuration.
 
 ### Fork pull requests
 
@@ -87,7 +91,7 @@ artifacts:
 |---|---|
 | 0 | Analysed, and every gate passed (or no gate was set). |
 | 1 | Analysed, but a gate was breached (`--fail-under` or `--fail-on-category`). |
-| 2 | Could not analyse: missing file, not a valid artifact, bad config, or a toolchain failure. Prints one line to stderr. |
+| 2 | Could not analyse: missing file, not a valid artifact, or bad config. Prints one line to stderr. |
 
 ## Gate options
 

@@ -81,6 +81,27 @@ describe("loadWeights", () => {
     expect(weights.findings["r8-missing-or-weak"]).toBe(1);
   });
 
+  it("applies both .appauditrc files, with the artifact folder winning on a shared key", async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "appaudit-"));
+    const artifactDir = join(tempDir, "artifacts");
+    await mkdir(artifactDir);
+    await writeFile(
+      join(tempDir, ".appauditrc"),
+      JSON.stringify({ findings: { "android-debuggable": 10, "multiple-abis": 20 } })
+    );
+    await writeFile(
+      join(artifactDir, ".appauditrc"),
+      JSON.stringify({ findings: { "android-debuggable": 80, "r8-missing-or-weak": 30 } })
+    );
+    chdir(tempDir);
+
+    const weights = await loadWeights(join(artifactDir, "sample.apk"));
+
+    expect(weights.findings["multiple-abis"]).toBe(20);
+    expect(weights.findings["r8-missing-or-weak"]).toBe(30);
+    expect(weights.findings["android-debuggable"]).toBe(80);
+  });
+
   it("lets artifact-local .appauditrc override current working directory config", async () => {
     tempDir = await mkdtemp(join(tmpdir(), "appaudit-"));
     const artifactDir = join(tempDir, "artifacts");
