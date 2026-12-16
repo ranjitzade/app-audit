@@ -28,6 +28,13 @@ function fakeIndex(entries: ArtifactIndex["entries"]): ArtifactIndex {
         result.set(name, entry.bytes);
       }
       return result;
+    },
+    visitEntries: async (names, visit) => {
+      for (const name of names) {
+        const entry = entries.find((candidate) => candidate.name === name);
+        if (!entry?.bytes) throw new Error(`missing ${name}`);
+        await visit(name, entry.bytes);
+      }
     }
   };
 }

@@ -33,7 +33,10 @@ function fakeIndex(entries: Entry[], type: ArtifactIndex["type"] = "aab"): Artif
       if (!found?.bytes) throw new Error(`missing ${name}`);
       return found.bytes;
     },
-    readEntries: async (names) => new Map(await Promise.all(names.map(async (name) => [name, await fakeIndex(entries, type).readEntry(name)] as const)))
+    readEntries: async (names) => new Map(await Promise.all(names.map(async (name) => [name, await fakeIndex(entries, type).readEntry(name)] as const))),
+    visitEntries: async (names, visit) => {
+      for (const name of names) await visit(name, await fakeIndex(entries, type).readEntry(name));
+    }
   };
 }
 

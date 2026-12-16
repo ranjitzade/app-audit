@@ -42,11 +42,10 @@ export async function analyzeSize(index: ArtifactIndex, layout: ModuleLayout = A
   }
 
   const duplicateCandidates = duplicateSizeGroups(files.filter((candidate) => layout.kind !== "aab" || !isBundleMetadata(candidate.name))).flat();
-  const candidateBytes = await readEntryBytes(index, duplicateCandidates);
+  const digests = await hashEntries(index, duplicateCandidates);
   for (const entry of duplicateCandidates) {
-    const bytes = candidateBytes.get(entry.name);
-    if (!bytes) continue;
-    const hash = createHash("sha256").update(bytes).digest("hex");
+    const hash = digests.get(entry.name);
+    if (!hash) continue;
     hashes.set(hash, [...(hashes.get(hash) ?? []), entry.name]);
   }
 
@@ -83,6 +82,24 @@ export async function analyzeSize(index: ArtifactIndex, layout: ModuleLayout = A
     return { id: "size", score: 100, findings, groups, notApplicable };
   }
   return { id: "size", score: 100, findings, groups };
+}
+
+/** Hashes entries in one pass and keeps only the digests, never the file bytes. */
+async function hashEntries(index: ArtifactIndex, entries: ArtifactIndex["entries"]): Promise<Map<string, string>> {
+  const digests = new Map<string, string>();
+  const missingNames: string[] = [];
+  for (const entry of entries) {
+    if (entry.bytes) digests.set(entry.name, sha256(entry.bytes));
+    else missingNames.push(entry.name);
+  }
+  await index.visitEntries(missingNames, (name, bytes) => {
+    digests.set(name, sha256(bytes));
+  });
+  return digests;
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 async function readEntryBytes(index: ArtifactIndex, entries: ArtifactIndex["entries"]): Promise<Map<string, Buffer>> {

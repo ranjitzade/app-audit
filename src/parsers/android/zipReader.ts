@@ -18,6 +18,8 @@ export interface ArtifactIndex {
   entries: ArtifactEntry[];
   readEntry(name: string): Promise<Buffer>;
   readEntries(names: string[]): Promise<Map<string, Buffer>>;
+  /** One pass over the archive. Each visit finishes before the next entry is read, so only one entry is held at a time. */
+  visitEntries(names: string[], visit: (name: string, bytes: Buffer) => void | Promise<void>): Promise<void>;
 }
 
 export async function indexArtifact(path: string): Promise<ArtifactIndex> {
@@ -47,8 +49,62 @@ export async function indexArtifact(path: string): Promise<ArtifactIndex> {
     sizeBytes,
     entries,
     readEntry: (name) => readZipEntry(path, name),
-    readEntries: (names) => readZipEntries(path, names)
+    readEntries: (names) => readZipEntries(path, names),
+    visitEntries: (names, visit) => visitZipEntries(path, names, visit)
   };
+}
+
+async function visitZipEntries(path: string, names: string[], visit: (name: string, bytes: Buffer) => void | Promise<void>): Promise<void> {
+  const wanted = new Set(names);
+  if (wanted.size === 0) return;
+  const visited = new Set<string>();
+
+  await withZip(path, async (zip) => {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        zip.close();
+        reject(error instanceof Error ? error : new Error(String(error)));
+      };
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        zip.close();
+        resolve();
+      };
+      zip.readEntry();
+      zip.on("entry", (entry: yauzl.Entry) => {
+        if (!wanted.has(entry.fileName) || visited.has(entry.fileName)) {
+          zip.readEntry();
+          return;
+        }
+        zip.openReadStream(entry, (error, stream) => {
+          if (error || !stream) {
+            fail(error ?? new Error(`Unable to read ${entry.fileName}`));
+            return;
+          }
+          const chunks: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("error", fail);
+          stream.on("end", () => {
+            visited.add(entry.fileName);
+            Promise.resolve(visit(entry.fileName, Buffer.concat(chunks))).then(() => {
+              if (visited.size === wanted.size) finish();
+              else zip.readEntry();
+            }, fail);
+          });
+        });
+      });
+      zip.on("end", () => {
+        const missing = [...wanted].filter((name) => !visited.has(name));
+        if (missing.length > 0) fail(new Error(`Entries not found: ${missing.join(", ")}`));
+        else finish();
+      });
+      zip.on("error", fail);
+    });
+  });
 }
 
 async function readZipEntry(path: string, name: string): Promise<Buffer> {
