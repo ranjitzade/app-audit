@@ -31,7 +31,7 @@ runs:
   steps:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: 20
+        node-version: 24
 
     - name: Run app-audit
       id: audit
@@ -76,7 +76,8 @@ runs:
         md="$RUNNER_TEMP/app-audit-comment.md"
         marker="<!-- app-audit-comment -->"
         existing="$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
-          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)" || existing=""
+          --jq "first(.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id) // empty")" || existing=""
+        existing="${existing%%$'\n'*}"
         if [ -n "$existing" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@"$md" > /dev/null \
             || echo "::warning::Could not update the pull request comment; the step summary still has the report."

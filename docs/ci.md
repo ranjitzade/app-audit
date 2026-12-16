@@ -30,6 +30,8 @@ jobs:
           fail-under: "80"
 ```
 
+The Action sets up Node 24 with `actions/setup-node`. That changes the Node version for every later step in the caller's job, so put steps that need a different version before it, or set the version again afterwards.
+
 `pull-requests: write` is required for the sticky comment. Without it the comment step warns and the job still gets the step summary.
 
 ### Inputs

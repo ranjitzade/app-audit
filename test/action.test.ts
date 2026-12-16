@@ -19,4 +19,13 @@ describe("composite action", () => {
     expect(actionYml).toContain('app-audit "${args[@]}"');
     expect(actionYml).toContain('args+=(-- "$ARTIFACT")');
   });
+
+  it("sets up Node 24", () => {
+    expect(actionYml).toMatch(/node-version:\s*24\b/);
+  });
+
+  it("finds the existing comment without piping through head", () => {
+    expect(actionYml).not.toMatch(/\|\s*head\b/);
+    expect(actionYml).toContain("first(");
+  });
 });
