@@ -136,9 +136,14 @@ function duplicateImpact(index: ArtifactIndex, names: string[]): number {
   return names.slice(1).reduce((total, name) => total + (index.entries.find((entry) => entry.name === name)?.uncompressedSize ?? 0), 0);
 }
 
-/** Module manifests, bundle metadata and protobuf config files repeat by design in a bundle. */
+/** Module manifests, bundle metadata and config pb files (BundleConfig.pb, module root pb) repeat by design. A pb under assets is content. */
 function isBundleMetadata(name: string): boolean {
-  return name.startsWith("BUNDLE-METADATA/") || name.endsWith("/manifest/AndroidManifest.xml") || name.endsWith(".pb");
+  return (
+    name.startsWith("BUNDLE-METADATA/") ||
+    name.endsWith("/manifest/AndroidManifest.xml") ||
+    name === "BundleConfig.pb" ||
+    /^[^/]+\/[^/]+\.pb$/.test(name)
+  );
 }
 
 function duplicateSizeGroups(entries: ArtifactIndex["entries"]): ArtifactIndex["entries"][] {

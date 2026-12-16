@@ -211,4 +211,18 @@ describe("bundle metadata is not app content", () => {
     expect(duplicates).toHaveLength(1);
     expect(duplicates[0]?.detail).toContain("base/assets/a.txt");
   });
+
+  it("checks a pb file under assets for duplicates but still ignores module config pb files", async () => {
+    const index = fakeIndex([
+      ...modules,
+      entry("base/resources.pb", "same-res"),
+      entry("feature/resources.pb", "same-res"),
+      entry("base/assets/model.pb", "same-model"),
+      entry("feature/assets/model.pb", "same-model")
+    ]);
+    const size = await analyzeSize(index, detectLayout(index));
+    const duplicates = size.findings.filter((finding) => finding.id === "duplicate-file-content");
+    expect(duplicates).toHaveLength(1);
+    expect(duplicates[0]?.detail).toContain("base/assets/model.pb");
+  });
 });
