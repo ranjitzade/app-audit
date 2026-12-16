@@ -1,10 +1,16 @@
-import type { Category, Finding } from "../report/schema.js";
+import type { Finding, NotApplicable } from "../report/schema.js";
+import { APK_LAYOUT, underModuleDir, type AnalyzerCategory, type ModuleLayout } from "../parsers/android/layout.js";
 import type { AndroidManifest } from "../parsers/android/binaryXml.js";
 import type { ArtifactIndex } from "../parsers/android/zipReader.js";
 
-const ABI_PATTERN = /^lib\/([^/]+)\//;
+const ABI_PATTERN = /^([^/]+)\//;
+const APK_BASELINE_PROFILE = "assets/dexopt/baseline.prof";
+const AAB_BASELINE_PROFILES = [
+  "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof",
+  "BUNDLE-METADATA/assets.dexopt/baseline.prof"
+];
 
-export async function analyzeBuildConfig(index: ArtifactIndex, manifest: AndroidManifest): Promise<Category> {
+export async function analyzeBuildConfig(index: ArtifactIndex, manifest: AndroidManifest, layout: ModuleLayout = APK_LAYOUT): Promise<AnalyzerCategory> {
   const findings: Finding[] = [];
 
   if (manifest.debuggable) {
@@ -16,7 +22,7 @@ export async function analyzeBuildConfig(index: ArtifactIndex, manifest: Android
     });
   }
 
-  if (await hasWeakR8Signal(index)) {
+  if (await hasWeakR8Signal(index, layout)) {
     findings.push({
       id: "r8-missing-or-weak",
       severity: "warn",
@@ -25,7 +31,7 @@ export async function analyzeBuildConfig(index: ArtifactIndex, manifest: Android
     });
   }
 
-  if (await hasNativeDebugSymbols(index)) {
+  if (await hasNativeDebugSymbols(index, layout)) {
     findings.push({
       id: "native-debug-symbols",
       severity: "warn",
@@ -34,16 +40,24 @@ export async function analyzeBuildConfig(index: ArtifactIndex, manifest: Android
     });
   }
 
-  if (!index.entries.some((entry) => entry.name === "assets/dexopt/baseline.prof")) {
+  const profilePaths = layout.kind === "aab" ? AAB_BASELINE_PROFILES : [APK_BASELINE_PROFILE];
+  if (!index.entries.some((entry) => profilePaths.includes(entry.name))) {
     findings.push({
       id: "baseline-profile-missing",
       severity: "info",
       title: "Baseline profile missing",
-      detail: "assets/dexopt/baseline.prof was not found."
+      detail: `${profilePaths[0]} was not found.`
     });
   }
 
-  const abis = new Set(index.entries.map((entry) => ABI_PATTERN.exec(entry.name)?.[1]).filter(Boolean));
+  if (layout.kind === "aab") {
+    const notApplicable: NotApplicable[] = [
+      { id: "multiple-abis", reason: "A bundle carries every ABI; the store splits it per device." }
+    ];
+    return { id: "build-config", score: 100, findings, notApplicable };
+  }
+
+  const abis = new Set(index.entries.map((entry) => ABI_PATTERN.exec(underModuleDir(layout, entry.name, "lib/") ?? "")?.[1]).filter(Boolean));
   if (!manifest.split && abis.size >= 1) {
     findings.push({
       id: "multiple-abis",
@@ -56,8 +70,8 @@ export async function analyzeBuildConfig(index: ArtifactIndex, manifest: Android
   return { id: "build-config", score: 100, findings };
 }
 
-async function hasWeakR8Signal(index: ArtifactIndex): Promise<boolean> {
-  const dexEntries = index.entries.filter((entry) => entry.name.endsWith(".dex"));
+async function hasWeakR8Signal(index: ArtifactIndex, layout: ModuleLayout): Promise<boolean> {
+  const dexEntries = index.entries.filter((entry) => entry.name.endsWith(".dex") && (layout.kind === "apk" || underModuleDir(layout, entry.name, "dex/") !== undefined));
   const bytesByName = await readEntryBytes(index, dexEntries);
   for (const entry of dexEntries) {
     const text = bytesByName.get(entry.name)?.toString("latin1") ?? "";
@@ -67,8 +81,8 @@ async function hasWeakR8Signal(index: ArtifactIndex): Promise<boolean> {
   return false;
 }
 
-async function hasNativeDebugSymbols(index: ArtifactIndex): Promise<boolean> {
-  const libs = index.entries.filter((entry) => entry.name.endsWith(".so"));
+async function hasNativeDebugSymbols(index: ArtifactIndex, layout: ModuleLayout): Promise<boolean> {
+  const libs = index.entries.filter((entry) => entry.name.endsWith(".so") && (layout.kind === "apk" || underModuleDir(layout, entry.name, "lib/") !== undefined));
   const bytesByName = await readEntryBytes(index, libs);
   for (const entry of libs) {
     const text = bytesByName.get(entry.name)?.toString("latin1") ?? "";

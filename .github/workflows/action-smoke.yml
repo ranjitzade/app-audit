@@ -1,0 +1,19 @@
+name: action-smoke
+
+# Manual run only. Uses the published app-audit package, so run it after the owner publishes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Audit the clean fixture with the published package
+        uses: ./
+        with:
+          artifact: fixtures/clean.apk
+          comment: "false"

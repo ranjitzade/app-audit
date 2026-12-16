@@ -1,11 +1,12 @@
 import type { Category, Finding } from "../report/schema.js";
+import { APK_LAYOUT, underModuleDir, type ModuleLayout } from "../parsers/android/layout.js";
 import type { ArtifactIndex } from "../parsers/android/zipReader.js";
 
 const LARGE_BUNDLE_BYTES = 1_500_000;
 
-export async function analyzeReactNative(index: ArtifactIndex): Promise<Category> {
+export async function analyzeReactNative(index: ArtifactIndex, layout: ModuleLayout = APK_LAYOUT): Promise<Category> {
   const findings: Finding[] = [];
-  const bundle = index.entries.find((entry) => entry.name === "assets/index.android.bundle");
+  const bundle = index.entries.find((entry) => underModuleDir(layout, entry.name, "assets/") === "index.android.bundle");
   const hasHermes = index.entries.some((entry) => entry.name.endsWith("/libhermes.so"));
 
   if (!hasHermes) {
@@ -39,7 +40,8 @@ export async function analyzeReactNative(index: ArtifactIndex): Promise<Category
     }
   }
 
-  const sourcemaps = index.entries.filter((entry) => /\.map$/i.test(entry.name));
+  /** Bundle metadata (such as the R8 mapping) never reaches a device, so only module content counts. */
+  const sourcemaps = index.entries.filter((entry) => /\.map$/i.test(entry.name) && layout.roots.some((root) => entry.name.startsWith(root)));
   for (const sourcemap of sourcemaps) {
     findings.push({
       id: "rn-source-map-shipped",

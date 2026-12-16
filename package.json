@@ -1,6 +1,6 @@
 {
   "name": "app-audit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Static audit reports for mobile app artifacts.",
   "license": "MIT",
   "type": "module",
@@ -29,7 +29,7 @@
   },
   "files": [
     "dist/src",
-    "docs"
+    "docs/*.md"
   ],
   "publishConfig": {
     "access": "public"
@@ -46,23 +46,23 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "@xmldom/xmldom": "^0.8.10",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xmldom/xmldom": "^0.9.12",
     "bplist-parser": "^0.3.2",
     "commander": "^12.1.0",
     "yauzl": "^3.2.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
     "@types/node": "^20.19.4",
     "@types/yauzl": "^2.10.3",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "bplist-creator": "^0.1.1",
     "eslint": "^9.30.1",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.35.1",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   }
 }

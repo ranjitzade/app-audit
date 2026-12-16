@@ -51,12 +51,25 @@ export function renderHtmlReport(report: AuditReport): string {
         )
         .join("\n      ")}
     </section>
+    ${report.artifact.type === "aab" ? "<p class=\"meta\">Sizes are the bundle size as uploaded, not the per-device download size.</p>" : ""}
     <h2>Findings</h2>
     ${findings.length === 0 ? "<p class=\"meta\">No findings.</p>" : findingsTable(findings)}
+    ${notApplicableSection(report.notApplicable)}
   </main>
 </body>
 </html>
 `;
+}
+
+function notApplicableSection(items: AuditReport["notApplicable"]): string {
+  if (items.length === 0) return "";
+  return `<h2>Not applicable</h2>
+    <table>
+      <thead><tr><th>Check</th><th>Reason</th></tr></thead>
+      <tbody>
+        ${items.map((item) => `<tr><td><code>${escapeHtml(item.id)}</code></td><td>${escapeHtml(item.reason)}</td></tr>`).join("\n        ")}
+      </tbody>
+    </table>`;
 }
 
 function findingsTable(findings: Array<{ categoryId: string; finding: Finding }>): string {

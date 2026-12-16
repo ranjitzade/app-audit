@@ -13,7 +13,8 @@ describe("renderHtmlReport", () => {
           findings: [{ id: "android-debuggable", severity: "fail", title: "Debuggable", detail: "debuggable=true", sizeImpactBytes: 2048 }]
         }
       ],
-      overallScore: 42
+      overallScore: 42,
+      notApplicable: []
     } satisfies AuditReport);
 
     expect(html).toContain("<!doctype html>");
@@ -25,5 +26,29 @@ describe("renderHtmlReport", () => {
     expect(html).not.toContain("<script");
     expect(html).not.toContain("http://");
     expect(html).not.toContain("https://");
+  });
+
+  it("renders not-applicable checks with their reason", () => {
+    const html = renderHtmlReport({
+      artifact: { path: "app.aab", type: "aab", sizeBytes: 10, framework: "native" },
+      categories: [{ id: "size", score: 100, findings: [] }],
+      overallScore: 100,
+      notApplicable: [{ id: "multiple-abis", reason: "A bundle carries every ABI; the store splits it per device." }]
+    } satisfies AuditReport);
+    expect(html).toContain("Not applicable");
+    expect(html).toContain("multiple-abis");
+    expect(html).toContain("A bundle carries every ABI; the store splits it per device.");
+    expect(html).toContain("bundle size as uploaded, not the per-device download size");
+  });
+
+  it("omits the bundle note and the not-applicable section for an apk", () => {
+    const html = renderHtmlReport({
+      artifact: { path: "app.apk", type: "apk", sizeBytes: 10, framework: "native" },
+      categories: [],
+      overallScore: 100,
+      notApplicable: []
+    } satisfies AuditReport);
+    expect(html).not.toContain("Not applicable");
+    expect(html).not.toContain("per-device download size");
   });
 });

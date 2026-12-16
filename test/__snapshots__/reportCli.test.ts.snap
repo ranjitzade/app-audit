@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`report output flag matrix > prints the scorecard and writes report.html with no flags 1`] = `
+"app-audit 0.2.0   debuggable.apk   apk, native, 0.0 MB
+
+Overall   51 / 100
+
+Categories
+  size          100  ####################
+  build-config    1  --------------------
+
+Top issues
+  FAIL  android-debuggable  Android app is debuggable
+  WARN  r8-missing-or-weak  R8 obfuscation appears weak or disabled
+  WARN  native-debug-symbols  Native debug symbols appear bundled
+
+"
+`;
+
+exports[`report output flag matrix > writes the HTML to the given path with --html 1`] = `
+"app-audit 0.2.0   debuggable.apk   apk, native, 0.0 MB
+
+Overall   51 / 100
+
+Categories
+  size          100  ####################
+  build-config    1  --------------------
+
+Top issues
+  FAIL  android-debuggable  Android app is debuggable
+  WARN  r8-missing-or-weak  R8 obfuscation appears weak or disabled
+  WARN  native-debug-symbols  Native debug symbols appear bundled
+
+"
+`;
