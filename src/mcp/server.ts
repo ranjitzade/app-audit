@@ -22,7 +22,8 @@ export async function handleMcpToolCall(name: string, args: unknown): Promise<Au
   }
   if (name === "get_findings") {
     const parsed = z.object({ category: z.string() }).parse(args);
-    const report = lastReport ?? (await auditArtifact("fixtures/sample.apk"));
+    const report = lastReport;
+    if (!report) throw new Error("No audit has run yet. Call audit_artifact first, then get_findings.");
     const category = report.categories.find((candidate) => candidate.id === parsed.category);
     return { category: parsed.category, findings: category?.findings ?? [] };
   }

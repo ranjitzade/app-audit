@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleMcpToolCall, listMcpTools } from "../src/mcp/server.js";
 import { AuditReportSchema } from "../src/report/schema.js";
 
@@ -17,6 +17,25 @@ describe("mcp server tools", () => {
     const findings = await handleMcpToolCall("get_findings", { category: "build-config" });
     expect(findings).toMatchObject({ category: "build-config", findings: expect.any(Array) });
   });
+
+  it("asks for an audit first when get_findings runs before any audit", async () => {
+    vi.resetModules();
+    const fresh = await import("../src/mcp/server.js");
+    await expect(fresh.handleMcpToolCall("get_findings", { category: "size" })).rejects.toThrow("Call audit_artifact first");
+  });
+
+  it("returns a tool error over stdio when get_findings runs first", async () => {
+    const transport = new StdioClientTransport({ command: "npx", args: ["tsx", "src/cli/index.ts", "mcp"], cwd: process.cwd() });
+    const client = new Client({ name: "app-audit-test", version: "0.0.0" });
+    try {
+      await client.connect(transport);
+      const result = await client.callTool({ name: "get_findings", arguments: { category: "size" } });
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain("Call audit_artifact first");
+    } finally {
+      await client.close();
+    }
+  }, 60000);
 
   it("serves both tools over stdio", async () => {
     const transport = new StdioClientTransport({
