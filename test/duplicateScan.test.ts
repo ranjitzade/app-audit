@@ -14,7 +14,7 @@ afterEach(async () => {
 });
 
 describe("duplicate content scan", () => {
-  it("reads thousands of same-size groups in one pass", async () => {
+  it("reads thousands of same-size groups in one pass over the archive", async () => {
     const entries = [];
     for (let pair = 0; pair < 3000; pair += 1) {
       const bytes = Buffer.from(`pair-${pair}-`.padEnd(64 + pair, "x"));
@@ -23,10 +23,25 @@ describe("duplicate content scan", () => {
     tempDir = await mkdtemp(join(tmpdir(), "appaudit-dup-"));
     const path = join(tempDir, "many.apk");
     await writeFile(path, createZip(entries));
-    const index = await indexArtifact(path);
-    const started = Date.now();
+    const real = await indexArtifact(path);
+    let passes = 0;
+    const index: ArtifactIndex = {
+      ...real,
+      readEntry: (name) => {
+        passes += 1;
+        return real.readEntry(name);
+      },
+      readEntries: (names) => {
+        passes += 1;
+        return real.readEntries(names);
+      },
+      visitEntries: (names, visit) => {
+        passes += 1;
+        return real.visitEntries(names, visit);
+      }
+    };
     const size = await analyzeSize(index);
-    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(passes).toBe(1);
     const ids = size.findings.map((finding) => finding.id);
     expect(ids.filter((id) => id === "duplicate-file-content")).toHaveLength(10);
     expect(ids).toContain("duplicate-file-content-summary");

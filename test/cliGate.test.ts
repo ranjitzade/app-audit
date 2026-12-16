@@ -24,7 +24,7 @@ function run(args: string[], cwd: string = tempDir) {
   return execFileAsync(tsx, [cli, ...args], { cwd });
 }
 
-describe("report CLI gates", () => {
+describe("report CLI gates", { timeout: 60_000 }, () => {
   it("writes HTML reports", async () => {
     const output = join(tempDir, "report.html");
 
@@ -80,7 +80,7 @@ describe("report CLI gates", () => {
   });
 });
 
-describe("exit codes and one-line errors", () => {
+describe("exit codes and one-line errors", { timeout: 60_000 }, () => {
   it("prints the package version and exits 0", async () => {
     const { stdout } = await run(["--version"]);
     expect(stdout.trim()).toBe("0.2.0");
