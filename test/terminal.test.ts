@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { auditArtifact } from "../src/audit.js";
 import type { AuditReport, Finding } from "../src/report/schema.js";
-import { renderScorecard, shouldUseColor, topIssues } from "../src/report/terminal.js";
+import { groupedTopIssues, renderScorecard, shouldUseColor, topIssues } from "../src/report/terminal.js";
 
 function synthetic(findings: Finding[], extra: Partial<AuditReport> = {}): AuditReport {
   return {
@@ -92,6 +92,38 @@ describe("topIssues", () => {
   it("keeps report order on ties and honours the limit", () => {
     const issues = topIssues(synthetic([finding("a", "warn"), finding("b", "warn"), finding("c", "warn")]), 2);
     expect(issues.map((i) => i.finding.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("grouped top issues", () => {
+  const repeated = [
+    ...Array.from({ length: 10 }, () => finding("duplicate-file-content", "warn", 100)),
+    finding("other", "warn", 5)
+  ];
+
+  it("groups findings with the same id into one counted row", () => {
+    const grouped = groupedTopIssues(synthetic(repeated), 5);
+    expect(grouped.map((g) => [g.finding.id, g.count])).toEqual([
+      ["duplicate-file-content", 10],
+      ["other", 1]
+    ]);
+  });
+
+  it("applies the limit to groups, not findings", () => {
+    const grouped = groupedTopIssues(synthetic([...repeated, finding("third", "warn")]), 3);
+    expect(grouped).toHaveLength(3);
+  });
+
+  it("prints the count in the scorecard only when above one", () => {
+    const out = renderScorecard(synthetic(repeated), { version: "0.2.0", color: false });
+    expect(out).toContain("  WARN  duplicate-file-content  duplicate-file-content (10)\n");
+    expect(out).toContain("  WARN  other  other\n");
+  });
+
+  it("keeps the report itself ungrouped", () => {
+    const report = synthetic(repeated);
+    groupedTopIssues(report, 5);
+    expect(report.categories[0]?.findings).toHaveLength(11);
   });
 });
 

@@ -32,6 +32,13 @@ describe("renderMarkdown", () => {
     expect(renderMarkdown(report).split("\n")[1]).toBe("### app-audit: 51 / 100");
   });
 
+  it("groups repeated findings into one row with a count", () => {
+    const dup = { id: "duplicate-file-content", severity: "warn" as const, title: "Duplicate file content", detail: "d" };
+    const out = renderMarkdown(synthetic([dup, dup, dup]));
+    expect(out).toContain("| duplicate-file-content | warn | Duplicate file content (3) |");
+    expect(out.match(/\| duplicate-file-content \|/g)).toHaveLength(1);
+  });
+
   it("says so when nothing is warn or fail", () => {
     const out = renderMarkdown(synthetic([{ id: "a", severity: "info", title: "t", detail: "d" }]));
     expect(out).toContain("No warn or fail findings.");

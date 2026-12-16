@@ -27,6 +27,23 @@ export function topIssues(report: AuditReport, limit: number): Array<{ categoryI
   return indexed.slice(0, limit).map((item) => item.entry);
 }
 
+/** Same ranking as topIssues, but findings with the same id become one row with a count. */
+export function groupedTopIssues(
+  report: AuditReport,
+  limit: number
+): Array<{ categoryId: string; finding: Finding; count: number }> {
+  const groups = new Map<string, { categoryId: string; finding: Finding; count: number }>();
+  for (const entry of topIssues(report, Number.MAX_SAFE_INTEGER)) {
+    const existing = groups.get(entry.finding.id);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      groups.set(entry.finding.id, { ...entry, count: 1 });
+    }
+  }
+  return [...groups.values()].slice(0, limit);
+}
+
 /** Color is off when NO_COLOR is set and non-empty, or when output is not a TTY. */
 export function shouldUseColor(env: Record<string, string | undefined>, isTTY: boolean): boolean {
   const noColor = env.NO_COLOR;
@@ -68,13 +85,13 @@ export function renderScorecard(
   }
 
   lines.push("", "Top issues");
-  const issues = topIssues(report, TOP_ISSUE_LIMIT);
+  const issues = groupedTopIssues(report, TOP_ISSUE_LIMIT);
   if (issues.length === 0) {
     lines.push("  none");
   }
-  for (const { finding } of issues) {
+  for (const { finding, count } of issues) {
     const tag = finding.severity === "fail" ? paint("31", "FAIL") : paint("33", "WARN");
-    lines.push(`  ${tag}  ${finding.id}  ${finding.title}`);
+    lines.push(`  ${tag}  ${finding.id}  ${finding.title}${count > 1 ? ` (${count})` : ""}`);
   }
 
   if (report.notApplicable.length > 0) {

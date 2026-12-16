@@ -1,5 +1,5 @@
 import type { AuditReport } from "./schema.js";
-import { topIssues, type GateOutcome } from "./terminal.js";
+import { groupedTopIssues, type GateOutcome } from "./terminal.js";
 
 export const COMMENT_MARKER = "<!-- app-audit-comment -->";
 
@@ -35,13 +35,14 @@ export function renderMarkdown(report: AuditReport, gate?: GateOutcome): string 
     lines.push(`| ${cell(category.id)} | ${category.score} |`);
   }
   lines.push("");
-  const issues = topIssues(report, 10);
+  const issues = groupedTopIssues(report, 10);
   if (issues.length === 0) {
     lines.push("No warn or fail findings.");
   } else {
     lines.push("| Check | Severity | Title |", "| --- | --- | --- |");
-    for (const { finding } of issues) {
-      lines.push(`| ${cell(finding.id)} | ${finding.severity} | ${cell(finding.title)} |`);
+    for (const { finding, count } of issues) {
+      const suffix = count > 1 ? ` (${count})` : "";
+      lines.push(`| ${cell(finding.id)} | ${finding.severity} | ${cell(finding.title)}${suffix} |`);
     }
   }
   return `${lines.join("\n")}\n`;
