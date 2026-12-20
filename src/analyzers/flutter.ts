@@ -1,13 +1,14 @@
 import type { Category, Finding } from "../report/schema.js";
+import { APK_LAYOUT, underModuleDir, type ModuleLayout } from "../parsers/android/layout.js";
 import type { ArtifactIndex } from "../parsers/android/zipReader.js";
 
 const LARGE_FLUTTER_ASSETS_BYTES = 5_000_000;
 const LARGE_MATERIAL_ICONS_BYTES = 500_000;
 
-export async function analyzeFlutter(index: ArtifactIndex): Promise<Category> {
+export async function analyzeFlutter(index: ArtifactIndex, layout: ModuleLayout = APK_LAYOUT): Promise<Category> {
   const findings: Finding[] = [];
   const flutterAssetsBytes = index.entries
-    .filter((entry) => isFlutterAsset(entry.name))
+    .filter((entry) => isFlutterAsset(entry.name, layout))
     .reduce((total, entry) => total + entry.uncompressedSize, 0);
 
   if (flutterAssetsBytes >= LARGE_FLUTTER_ASSETS_BYTES) {
@@ -62,6 +63,6 @@ export async function analyzeFlutter(index: ArtifactIndex): Promise<Category> {
   return { id: "flutter", score: 100, findings };
 }
 
-function isFlutterAsset(name: string): boolean {
-  return name.startsWith("flutter_assets/") || name.startsWith("assets/flutter_assets/");
+function isFlutterAsset(name: string, layout: ModuleLayout): boolean {
+  return name.startsWith("flutter_assets/") || (underModuleDir(layout, name, "assets/")?.startsWith("flutter_assets/") ?? false);
 }
