@@ -47,7 +47,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@xmldom/xmldom": "^0.9.12",
     "bplist-parser": "^0.3.2",
     "commander": "^12.1.0",
     "yauzl": "^3.2.0",
